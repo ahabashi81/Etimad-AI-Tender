@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import copy
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
+# Project root: $ETIMAD_HOME if set (Docker sets /app), else the folder containing this package.
+PROJECT_ROOT = Path(os.environ.get("ETIMAD_HOME") or Path(__file__).resolve().parent.parent)
 DEFAULT_SETTINGS_PATH = PROJECT_ROOT / "config" / "settings.json"
 DEFAULT_KEYWORDS_PATH = PROJECT_ROOT / "config" / "keywords.json"
 

@@ -31,6 +31,9 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--config", help="Path to settings.json")
     parser.add_argument("--keywords", help="Path to keywords.json")
     parser.add_argument("--log-level", default="INFO")
+    parser.add_argument("--browser-channel", choices=["chromium", "msedge", "chrome"],
+                        help="Browser to launch. Use msedge/chrome on Windows to use the installed browser "
+                             "(no `playwright install` needed). Overrides settings browser.channel.")
     sub = parser.add_subparsers(dest="command", required=True)
 
     sub.add_parser("login", help="Open a browser, log in manually (CAPTCHA/MFA), save the session.")
@@ -86,6 +89,8 @@ def main(argv: Sequence[str] | None = None) -> int:
             pass
     args = build_parser().parse_args(argv)
     settings = load_settings(args.config)
+    if args.browser_channel:
+        settings.data.setdefault("browser", {})["channel"] = None if args.browser_channel == "chromium" else args.browser_channel
     logger = setup_logging(settings.path("logs_dir"), args.log_level)
 
     if args.command == "check-keywords":

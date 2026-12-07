@@ -30,6 +30,38 @@ python -m playwright install chromium
 
 لاستخدام Chrome أو Edge المثبت بدل Chromium ضع `"channel": "chrome"` أو `"msedge"` في قسم `browser` في الإعدادات.
 
+## التشغيل عبر Docker
+
+الصورة مبنية على صورة Playwright الرسمية (تعمل على arm64 وamd64) وفيها Chromium جاهز. لا تحتاج منافذ (ports) لأنها أداة CLI. كل البيانات في volumes على جهازك: `data/` و`downloads/` و`exports/` و`logs/` و`.session/`.
+
+```powershell
+docker compose build
+```
+
+أمر `login` وأمر `capture` يحتاجان نافذة متصفح ظاهرة، لذلك يعملان على الجهاز نفسه وليس داخل الحاوية. استخدم Edge المثبت حتى لا تحتاج تنزيل Chromium:
+
+```powershell
+python -m venv .venv; .\.venv\Scripts\python -m pip install -e .
+```
+```powershell
+.\.venv\Scripts\python -m etimad_monitor --browser-channel msedge login
+```
+
+الجلسة تُحفظ في `.session/` وتقرأها الحاوية تلقائيًا. بعدها كل شيء داخل Docker:
+
+```powershell
+docker compose run --rm etimad discover --tender-name "اسم المنافسة"
+```
+```powershell
+docker compose run --rm etimad run --tender-name "اسم المنافسة" --export
+```
+```powershell
+docker compose run --rm etimad export --all
+```
+```powershell
+docker compose run --rm --entrypoint pytest etimad
+```
+
 ## الاستخدام
 
 ### 1. تسجيل الدخول (مرة لكل جلسة)

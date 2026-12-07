@@ -1,0 +1,26 @@
+# Usage (PowerShell, from the project folder):
+#   docker compose build
+#   docker compose run --rm etimad run --tender-name "اسم المنافسة" --export
+#   docker compose run --rm etimad discover --tender-name "اسم المنافسة"
+#   docker compose run --rm etimad export --all
+#   docker compose run --rm --entrypoint pytest etimad
+#
+# `login` and `capture` need a visible browser, so run them on the host
+# (see README, "Docker"). The saved session in ./.session is shared with the container.
+name: etimad-ai-tender
+
+services:
+  etimad:
+    build: .
+    image: etimad-ai-tender:latest
+    init: true
+    ipc: host          # recommended by Playwright for Chromium stability
+    volumes:
+      - ./config:/app/config:ro
+      - ./.session:/app/.session
+      - ./data:/app/data
+      - ./downloads:/app/downloads
+      - ./exports:/app/exports
+      - ./logs:/app/logs
+    environment:
+      TZ: Asia/Riyadh

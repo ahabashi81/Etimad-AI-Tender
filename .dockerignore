@@ -1,0 +1,15 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+.pytest_cache
+data
+downloads
+exports
+logs
+.session
+config/settings.local.json
+.env
+.env.*
+*.db
