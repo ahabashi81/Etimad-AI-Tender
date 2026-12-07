@@ -24,6 +24,9 @@ CREATE TABLE IF NOT EXISTS tenders (
     publish_date       TEXT,
     last_offer_date    TEXT,
     activity           TEXT,
+    tender_type        TEXT,
+    booklet_price      TEXT,
+    last_enquiries_date TEXT,
     is_ugr             INTEGER DEFAULT 0,
     external_url       TEXT,
     matched            INTEGER DEFAULT 0,
@@ -113,7 +116,22 @@ class Database:
         self.conn.row_factory = sqlite3.Row
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.executescript(SCHEMA)
+        self._migrate()
         self.conn.commit()
+
+    # Columns added after the first release; ALTER existing databases in place.
+    _ADDED_COLUMNS = {
+        "tenders": {"tender_type": "TEXT", "booklet_price": "TEXT", "last_enquiries_date": "TEXT",
+                    "selected_query": "TEXT"},
+    }
+
+    def _migrate(self) -> None:
+        for table, cols in self._ADDED_COLUMNS.items():
+            existing = {r["name"] for r in self.conn.execute(f"PRAGMA table_info({table})")}
+            for col, ctype in cols.items():
+                if col not in existing:
+                    self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ctype}")
+        self.conn.execute("CREATE INDEX IF NOT EXISTS idx_tenders_deadline ON tenders(last_offer_date)")
 
     def close(self) -> None:
         self.conn.close()
@@ -138,6 +156,9 @@ class Database:
             publish_date=tender.publish_date,
             last_offer_date=tender.last_offer_date,
             activity=tender.activity,
+            tender_type=tender.tender_type,
+            booklet_price=tender.booklet_price,
+            last_enquiries_date=tender.last_enquiries_date,
             is_ugr=int(tender.is_ugr),
             external_url=tender.external_url,
             raw_listing_json=json.dumps(tender.raw, ensure_ascii=False) if tender.raw else None,
@@ -229,6 +250,73 @@ class Database:
         if clauses:
             sql += " WHERE " + " AND ".join(clauses)
         return list(self.conn.execute(sql + " ORDER BY last_seen DESC", args))
+
+    # ---------------------------------------------------------------- browse
+    BROWSE_SORTS = {
+        "deadline": "CASE WHEN last_offer_date IS NULL THEN 1 ELSE 0 END, last_offer_date ASC",
+        "published": "publish_date DESC",
+        "score": "match_score DESC, last_offer_date ASC",
+        "seen": "last_seen DESC",
+    }
+
+    def browse(
+        self,
+        *,
+        q: str | None = None,
+        agency: str | None = None,
+        activity: str | None = None,
+        tender_type: str | None = None,
+        deadline_from: str | None = None,
+        deadline_to: str | None = None,
+        open_only: bool = False,
+        matched_only: bool = False,
+        now: str | None = None,
+        sort: str = "deadline",
+        page: int = 1,
+        page_size: int = 24,
+    ) -> tuple[list[sqlite3.Row], int]:
+        """Filtered, paged view over stored tenders (for the browse page)."""
+        clauses, args = [], []
+        if q and q.strip():
+            norm = "%" + _escape_like(normalize_text(q)) + "%"
+            raw = "%" + _escape_like(q.strip()) + "%"
+            clauses.append("(tender_name_norm LIKE ? ESCAPE '\\' OR agency LIKE ? ESCAPE '\\' "
+                           "OR reference_number LIKE ? ESCAPE '\\' OR activity LIKE ? ESCAPE '\\')")
+            args += [norm, raw, raw, raw]
+        for col, value in (("agency", agency), ("activity", activity), ("tender_type", tender_type)):
+            if value:
+                clauses.append(f"{col} = ?")
+                args.append(value)
+        if deadline_from:
+            clauses.append("substr(last_offer_date, 1, 10) >= ?")
+            args.append(deadline_from[:10])
+        if deadline_to:
+            clauses.append("substr(last_offer_date, 1, 10) <= ?")
+            args.append(deadline_to[:10])
+        if open_only:
+            clauses.append("last_offer_date >= ?")
+            args.append(now or datetime.now().replace(microsecond=0).isoformat())
+        if matched_only:
+            clauses.append("matched = 1")
+        where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
+        total = self.conn.execute(f"SELECT COUNT(*) FROM tenders{where}", args).fetchone()[0]
+        order = self.BROWSE_SORTS.get(sort, self.BROWSE_SORTS["deadline"])
+        page_size = max(1, min(int(page_size), 200))
+        offset = (max(1, int(page)) - 1) * page_size
+        rows = list(self.conn.execute(
+            f"SELECT * FROM tenders{where} ORDER BY {order} LIMIT ? OFFSET ?", [*args, page_size, offset]
+        ))
+        return rows, total
+
+    def facets(self) -> dict[str, list[dict[str, Any]]]:
+        out = {}
+        for col in ("agency", "activity", "tender_type"):
+            rows = self.conn.execute(
+                f"SELECT {col} AS value, COUNT(*) AS n FROM tenders WHERE {col} IS NOT NULL AND {col} != '' "
+                f"GROUP BY {col} ORDER BY n DESC, {col} LIMIT 300"
+            )
+            out[col] = [{"value": r["value"], "count": r["n"]} for r in rows]
+        return out
 
     # --------------------------------------------------------------- details
     def save_detail(self, tender: Tender, component: str, status_code: int, html: str, text: str) -> None:

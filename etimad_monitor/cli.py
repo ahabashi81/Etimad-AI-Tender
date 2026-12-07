@@ -56,6 +56,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--export", action="store_true", help="Export results after the run.")
     p.add_argument("--headed", action="store_true", help="Show the browser window.")
 
+    p = sub.add_parser("sync", help="Store the latest public tenders + one server search per keyword (no details).")
+    p.add_argument("--pages", type=int, help="Latest-listing pages to fetch (default limits.sync_pages).")
+    p.add_argument("--no-keywords", action="store_true", help="Skip the per-keyword server searches.")
+
     p = sub.add_parser("export", help="Export tenders + attachments to CSV/Excel.")
     _add_target_args(p)
     p.add_argument("--all", action="store_true", help="Export every tender seen, not only matched/selected ones.")
@@ -150,6 +154,19 @@ def main(argv: Sequence[str] | None = None) -> int:
                 out = capture_network(context, settings, settings.path("raw_dir"), start_url=args.url)
             print(out)
             return 0
+
+        if args.command == "sync":
+            from etimad_monitor.pipeline import RunOptions
+            from etimad_monitor.service import run_monitor
+
+            terms = [] if args.no_keywords else [k["term"] for k in load_keywords(args.keywords).get("keywords", [])
+                                                 if isinstance(k, dict) and k.get("term")]
+            summary = run_monitor(settings, RunOptions(
+                max_pages=args.pages or int(settings.limit("sync_pages", 5)), fetch_details=False, download=False,
+                search_terms=terms, pages_per_term=int(settings.limit("sync_pages_per_keyword", 1))), args.keywords)
+            print(f"sync {summary.run_id}: {summary.status} | pages={summary.pages} tenders={summary.seen} "
+                  f"keyword-matched={len(summary.selected)}")
+            return summary.exit_code
 
         if args.command == "run":
             from etimad_monitor.exporter import export

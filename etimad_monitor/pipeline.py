@@ -29,6 +29,10 @@ class RunOptions:
     download: bool = True
     force: bool = False
     stop_on_first: bool = True  # single-tender mode: stop paging once the target is found
+    # Sync mode: also run one server-side search per term (e.g. every keyword) after the latest pages.
+    search_terms: list[str] | None = None
+    pages_per_term: int = 1
+    include_latest: bool = True
 
 
 @dataclass
@@ -77,7 +81,7 @@ class Pipeline:
     # ------------------------------------------------------------------ run
     def run(self, opts: RunOptions) -> RunSummary:
         target = opts.target
-        mode = "single" if target.active else "monitor"
+        mode = "single" if target.active else ("sync" if opts.search_terms is not None else "monitor")
         summary = RunSummary(run_id=uuid.uuid4().hex[:12], mode=mode)
         handler = DatabaseLogHandler(self.db, summary.run_id)
         log.addHandler(handler)
@@ -127,38 +131,65 @@ class Pipeline:
         if unverified:
             log.info("unverified config sections in use: %s", ", ".join(unverified), extra={"stage": "config"})
 
-        title_seen = False
+        passes: list[tuple[str | None, int]] = []
+        if single or opts.search_terms is None or opts.include_latest:
+            passes.append((search_text, max_pages))
+        if not single and opts.search_terms is not None:
+            if not self.client.supports_server_search:
+                log.warning("no server search param configured; keyword searches skipped", extra={"stage": "listing"})
+            else:
+                passes.extend((term, max(1, opts.pages_per_term)) for term in opts.search_terms if term.strip())
+        seen_ids: set[str] = set()
+        for pass_text, pass_pages in passes:
+            if pass_text and not single:
+                log.info("server search: %s", pass_text, extra={"stage": "listing"})
+            if self._listing_pass(pass_text, pass_pages, opts, summary, seen_ids):
+                break
+
+        self._after_listing(opts, summary)
+
+    def _listing_pass(self, search_text, max_pages, opts, summary, seen_ids) -> bool:
+        """One paged listing walk. Returns True when the whole run should stop paging."""
+        target = opts.target
+        single = target.active
         for page in self.client.iter_listing(max_pages, search_text):
             summary.pages += 1
-            log.info("page %d: %d tender(s)%s", page.page_number, len(page.tenders),
-                     f" (total {page.total_count})" if page.total_count is not None else "",
+            log.info("page %d%s: %d tender(s)%s", page.page_number, f" [{search_text}]" if search_text else "",
+                     len(page.tenders), f" (total {page.total_count})" if page.total_count is not None else "",
                      extra={"stage": "listing"})
             all_known = bool(page.tenders)
             found_on_page = False
             for tender in page.tenders:
+                if tender.tender_id in seen_ids:
+                    continue
+                seen_ids.add(tender.tender_id)
                 summary.seen += 1
                 state = self.db.upsert_listing(tender)
                 if state == "new":
                     all_known = False
-                title_seen = title_seen or bool(tender.tender_name)
                 tender.detail_text.update(self.db.get_details(tender.tender_id))
                 chosen = self._select(tender, target, opts)
                 if chosen:
                     summary.selected.append(chosen)
                     found_on_page = True
 
-            if page.page_number == 1 and not title_seen:
+            no_title = bool(page.tenders) and not any(t.tender_name for t in page.tenders)
+            if page.page_number == 1 and no_title and not any("no tender title" in w for w in summary.warnings):
                 msg = ("no tender title found in listing records with field_map.tender_name; keys seen: "
                        + ", ".join(page.record_keys[:40]))
                 summary.warnings.append(msg)
                 log.warning(msg, extra={"stage": "listing"})
             if single and found_on_page and opts.stop_on_first:
-                break
-            if (not single and all_known and self.settings.get("listing.sorted_newest_first")
+                return True
+            if (not single and not search_text and all_known and self.settings.get("listing.sorted_newest_first")
                     and not opts.force):
                 log.info("page %d had only known tenders; stopping early", page.page_number, extra={"stage": "listing"})
-                break
+                return False
+        return False
 
+    def _after_listing(self, opts: RunOptions, summary: RunSummary) -> None:
+        target = opts.target
+        single = target.active
         if single and not summary.selected:
             summary.status = "not_found"
             msg = (f"no tender matched {target.describe()} in {summary.pages} page(s). "

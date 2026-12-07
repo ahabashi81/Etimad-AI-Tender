@@ -177,3 +177,18 @@ def test_visitor_mode_server_search_public_details_no_downloads(settings, db, ke
     assert db.get_details("1001") == {"visitor_page": "اسم المنافسة\nabc1001=="}
     assert summary.downloads == {}
     assert [c[0].rsplit("/", 1)[-1] for c in req.calls] == ["AllSupplierTendersForVisitorAsync", "DetailsForVisitor"]
+
+
+def test_db_browse_deadline_filters(db):
+    from etimad_monitor.models import Tender
+
+    for i, (deadline, agency, typ) in enumerate([("2026-12-09T09:59:00", "A", "شراء مباشر"),
+                                                ("2026-12-20T10:00:00", "B", "منافسة عامة"),
+                                                ("2026-11-01T10:00:00", "A", "منافسة عامة")]):
+        db.upsert_listing(Tender(tender_id=str(i), tender_id_string=f"s{i}", tender_name=f"منافسة {i}", agency=agency,
+                                 tender_type=typ, last_offer_date=deadline))
+    rows, total = db.browse(open_only=True, now="2026-12-07T12:00:00")
+    assert total == 2 and [r["tender_id"] for r in rows] == ["0", "1"]  # nearest deadline first
+    rows, total = db.browse(tender_type="منافسة عامة", deadline_from="2026-12-10")
+    assert [r["tender_id"] for r in rows] == ["1"]
+    assert db.facets()["agency"][0] == {"value": "A", "count": 2}

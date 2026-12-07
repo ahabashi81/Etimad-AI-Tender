@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from urllib.parse import quote
 import traceback
 import uuid
 from dataclasses import asdict, dataclass, field
@@ -74,7 +75,9 @@ class JobManager:
 
 
 class JobRequest(BaseModel):
-    kind: str = "run"  # run | discover
+    kind: str = "run"  # run | discover | sync
+    sync_pages: int | None = None
+    sync_keywords: bool = True
     tender_name: str | None = None
     tender_id: str | None = None
     name_match: str = "contains"
@@ -101,9 +104,18 @@ def _row(r) -> dict[str, Any]:
     return {k: r[k] for k in r.keys()}
 
 
-def _tender_summary(r) -> dict[str, Any]:
+def _tender_page_url(base_url: str, r) -> str | None:
+    """Public Etimad page for a tender (works without login)."""
+    sid = r["tender_id_string"]
+    if not sid:
+        return None
+    return f"{base_url}/Tender/DetailsForVisitor?STenderId={quote(sid, safe='')}"
+
+
+def _tender_summary(r, base_url: str = "https://tenders.etimad.sa") -> dict[str, Any]:
     d = _row(r)
     d.pop("raw_listing_json", None)
+    d["etimad_url"] = _tender_page_url(base_url, r)
     try:
         d["matched_keywords"] = json.loads(d.get("matched_keywords") or "[]")
     except ValueError:
@@ -187,7 +199,34 @@ def create_app(
                 rows = d.find_tenders_by_name(q, "contains")
             else:
                 rows = d.list_tenders(matched_only=(scope == "selected"))
-            return [_tender_summary(r) for r in rows[: max(1, min(limit, 1000))]]
+            return [_tender_summary(r, settings.base_url) for r in rows[: max(1, min(limit, 1000))]]
+        finally:
+            d.close()
+
+    @app.get("/api/browse")
+    def browse(q: str | None = None, agency: str | None = None, activity: str | None = None,
+               tender_type: str | None = None, deadline_from: str | None = None, deadline_to: str | None = None,
+               open_only: bool = True, matched_only: bool = False, sort: str = "deadline",
+               page: int = 1, page_size: int = 24):
+        d = db()
+        try:
+            rows, total = d.browse(q=q, agency=agency, activity=activity, tender_type=tender_type,
+                                   deadline_from=deadline_from, deadline_to=deadline_to, open_only=open_only,
+                                   matched_only=matched_only, sort=sort, page=page, page_size=page_size)
+            last_sync = d.conn.execute(
+                "SELECT finished_at, status, tenders_seen FROM runs WHERE mode = 'sync' ORDER BY started_at DESC LIMIT 1"
+            ).fetchone()
+            return {"total": total, "page": page, "page_size": page_size,
+                    "items": [_tender_summary(r, settings.base_url) for r in rows],
+                    "last_sync": _row(last_sync) if last_sync else None}
+        finally:
+            d.close()
+
+    @app.get("/api/facets")
+    def facets():
+        d = db()
+        try:
+            return d.facets()
         finally:
             d.close()
 
@@ -206,7 +245,7 @@ def create_app(
                 "SELECT ts, level, stage, message FROM monitoring_logs WHERE tender_id = ? ORDER BY id DESC LIMIT 50",
                 (tender_id,),
             ).fetchall()
-            data = _tender_summary(row)
+            data = _tender_summary(row, settings.base_url)
             data["raw_listing"] = json.loads(row["raw_listing_json"]) if row["raw_listing_json"] else None
             data["details"] = [_row(r) for r in details]
             data["attachments"] = [_row(r) for r in d.list_attachments([tender_id])]
@@ -266,11 +305,25 @@ def create_app(
                     "details_fetched": summary.details_fetched, "downloads": summary.downloads,
                     "warnings": summary.warnings, "error": summary.error,
                 }
+        elif req.kind == "sync":
+            terms = [k["term"] for k in load_keywords(keywords_path).get("keywords", [])
+                     if isinstance(k, dict) and k.get("term")] if req.sync_keywords else []
+            opts = RunOptions(max_pages=req.sync_pages or int(s.limit("sync_pages", 5)), fetch_details=False,
+                              download=False, search_terms=terms,
+                              pages_per_term=int(s.limit("sync_pages_per_keyword", 1)))
+
+            def work():
+                summary = runner(s, opts)
+                return {"run_id": summary.run_id, "status": summary.status, "mode": summary.mode,
+                        "pages": summary.pages, "seen": summary.seen,
+                        "selected": [{"tender_id": i.tender.tender_id, "tender_name": i.tender.tender_name,
+                                      "selected_by": i.selected_by} for i in summary.selected],
+                        "details_fetched": 0, "downloads": {}, "warnings": summary.warnings, "error": summary.error}
         elif req.kind == "discover":
             def work():
                 return {"output_dir": str(discoverer(s, target, req.pages))}
         else:
-            raise HTTPException(400, "kind must be run or discover")
+            raise HTTPException(400, "kind must be run, sync or discover")
         return asdict(jobs.start(req.kind, params, _max_log_id(), work))
 
     @app.get("/api/jobs/current")

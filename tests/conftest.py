@@ -23,7 +23,7 @@ def settings(tmp_path):
     return load_settings(
         overrides={
             "auth_mode": "session",
-            "listing": {"search_param": None},
+            "listing": {"search_param": None, "page_size": 6},
             "paths": {
                 "db_path": str(tmp_path / "etimad.db"),
                 "raw_dir": str(tmp_path / "raw"),

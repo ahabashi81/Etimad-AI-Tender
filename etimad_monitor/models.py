@@ -18,6 +18,9 @@ class Tender:
     publish_date: str | None = None
     last_offer_date: str | None = None
     activity: str | None = None
+    tender_type: str | None = None
+    booklet_price: str | None = None
+    last_enquiries_date: str | None = None
     is_ugr: bool = False
     external_url: str | None = None
     raw: dict[str, Any] = field(default_factory=dict, repr=False)

@@ -21,7 +21,7 @@ def web(tmp_path):
     cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
         "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
                   "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
-        "auth_mode": "session", "listing": {"search_param": None},
+        "auth_mode": "session", "listing": {"search_param": None, "page_size": 6},
         "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
     })
     (tmp_path / "config").mkdir()
@@ -97,3 +97,32 @@ def test_keyword_check_and_missing_tender(web):
     assert r["matched"] and r["hits"][0]["term"] == "ذكاء اصطناعي"
     assert client.get("/api/tenders/nope").status_code == 404
     assert client.get("/api/attachments/999/file").status_code == 404
+
+
+def test_sync_then_browse_with_filters(web):
+    client, root = web
+    (root / ".session").mkdir()
+    (root / ".session" / "state.json").write_text("{}", encoding="utf-8")
+    r = client.post("/api/jobs", json={"kind": "sync", "sync_pages": 3})
+    assert r.status_code == 200, r.text
+    job = _wait(client)
+    assert job["status"] == "done" and job["result"]["mode"] == "sync", job
+    assert job["result"]["seen"] == 6
+
+    all_rows = client.get("/api/browse", params={"open_only": False}).json()
+    assert all_rows["total"] == 6 and all_rows["last_sync"]["status"] == "ok"
+    assert all_rows["items"][0]["etimad_url"].startswith("https://tenders.etimad.sa/Tender/DetailsForVisitor?STenderId=")
+
+    matched = client.get("/api/browse", params={"open_only": False, "matched_only": True}).json()
+    assert {i["tender_id"] for i in matched["items"]} == {"1001", "1003", "1004", "1006"}
+
+    by_text = client.get("/api/browse", params={"open_only": False, "q": "روبوت"}).json()
+    assert [i["tender_id"] for i in by_text["items"]] == ["1004"]
+
+    by_agency = client.get("/api/browse", params={"open_only": False, "agency": "Test Authority"}).json()
+    assert [i["tender_id"] for i in by_agency["items"]] == ["1003"]
+
+    facets = client.get("/api/facets").json()
+    assert any(f["value"] == "وزارة الاختبار" for f in facets["agency"])
+    # fixtures have no deadline -> excluded when only open tenders are requested
+    assert client.get("/api/browse").json()["total"] == 0
