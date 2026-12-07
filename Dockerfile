@@ -13,7 +13,7 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY etimad_monitor ./etimad_monitor
-RUN pip install -e ".[dev]"
+RUN pip install -e ".[dev,web]"
 
 COPY config ./config
 COPY tests ./tests

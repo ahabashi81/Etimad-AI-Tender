@@ -14,13 +14,18 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+web = ["fastapi>=0.110", "uvicorn>=0.29"]
+dev = ["pytest>=8", "httpx>=0.27", "fastapi>=0.110", "uvicorn>=0.29"]
 
 [project.scripts]
 etimad = "etimad_monitor.cli:main"
+etimad-web = "etimad_monitor.web.app:main"
 
 [tool.setuptools.packages.find]
 include = ["etimad_monitor*"]
+
+[tool.setuptools.package-data]
+"etimad_monitor.web" = ["static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
