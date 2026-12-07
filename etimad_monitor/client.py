@@ -130,8 +130,11 @@ class EtimadClient:
 
     def fetch_listing_raw(self, page_number: int, search_text: str | None = None) -> HttpResponse:
         cfg = self.settings.section("listing")
+        path = cfg.get("path", "/Tender/AllSupplierTendersForVisitorAsync")
+        if self.settings.auth_mode == "session" and cfg.get("session_path"):
+            path = cfg["session_path"]
         return self.get(
-            self.url(cfg.get("path", "/Tender/AllSupplierTendersAsync")),
+            self.url(path),
             self.listing_params(page_number, search_text),
             expect="json",
             referer=self._referer("listing"),

@@ -21,6 +21,7 @@ def web(tmp_path):
     cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
         "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
                   "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
+        "auth_mode": "session", "listing": {"search_param": None},
         "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
     })
     (tmp_path / "config").mkdir()
@@ -53,7 +54,7 @@ def test_index_and_status_without_session(web):
     assert "مراقبة منافسات اعتماد" in client.get("/").text
     status = client.get("/api/status").json()
     assert status["session"]["exists"] is False
-    assert "listing" in status["unverified"]
+    assert "details" in status["unverified"] and "listing" not in status["unverified"]
     r = client.post("/api/jobs", json={"kind": "run", "tender_name": "x"})
     assert r.status_code == 400
 

@@ -163,11 +163,14 @@ const REC_AR = {pursue: ["مناسبة", "ok"], review: ["للمراجعة", "wa
 async function loadStatus() {
   const s = await (await api("/api/status")).json();
   const chip = $("session-chip");
-  if (s.session.exists) { chip.className = "chip ok"; chip.textContent = "الجلسة محفوظة · " + fmt(s.session.saved_at); }
+  const visitor = s.auth_mode !== "session";
+  if (visitor) { chip.className = "chip ok"; chip.textContent = "وضع الزائر: بيانات عامة بدون تسجيل دخول"; }
+  else if (s.session.exists) { chip.className = "chip ok"; chip.textContent = "الجلسة محفوظة · " + fmt(s.session.saved_at); }
   else { chip.className = "chip bad"; chip.textContent = "لا توجد جلسة: سجّل الدخول"; }
 
   const banners = [];
-  if (!s.session.exists) banners.push(`<div class="banner bad">لا توجد جلسة محفوظة. نفّذ على جهازك: <code dir="ltr">.\\.venv\\Scripts\\python -m etimad_monitor --browser-channel msedge login</code> ثم حدّث الصفحة.</div>`);
+  if (visitor) banners.push(`<div class="banner info">وضع الزائر: القائمة والبحث بالاسم وصفحة التفاصيل من الواجهات العامة لاعتماد. تنزيل المرفقات يحتاج حساب مورد (auth_mode=session).</div>`);
+  if (!visitor && !s.session.exists) banners.push(`<div class="banner bad">لا توجد جلسة محفوظة. نفّذ على جهازك: <code dir="ltr">.\\.venv\\Scripts\\python -m etimad_monitor --browser-channel msedge login</code> ثم حدّث الصفحة.</div>`);
   if (s.unverified.length) banners.push(`<div class="banner warn">إعدادات لم يتم التحقق منها بعد: <b dir="ltr">${esc(s.unverified.join(", "))}</b>. ابدأ بزر «فحص البيانات» وأرسل النتائج لتصحيح الإعدادات.</div>`);
   if (!s.server_search) banners.push(`<div class="banner info">البحث باسم المنافسة يتم محليًا داخل الصفحات لأن معامل البحث في الخادم لم يُتحقق منه بعد.</div>`);
   $("banners").innerHTML = banners.join("<div style='height:8px'></div>");

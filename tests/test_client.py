@@ -21,7 +21,7 @@ def _pages():
 def test_listing_params_match_observed_request(settings):
     client, _ = make_client(settings, {})
     params = client.listing_params(2)
-    assert params == {"PageSize": 6, "PublishDateId": 5, "pageNumber": 2, "_": 1700000000000}
+    assert params == {"PageSize": 6, "PublishDateId": 5, "pageNumber": 2, "_": 1700000000000}  # observed request
 
 
 def test_search_param_only_when_configured(settings):

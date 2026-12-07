@@ -131,6 +131,7 @@ def test_session_expiry_stops_run(settings, db, keyword_filter):
 
 def test_detail_minimal_mode_when_listing_has_no_title(settings, db, keyword_filter):
     settings.data["details"]["filter_source"] = "detail_minimal"
+    settings.data["details"]["minimal_component"] = "relations"
     routes = _routes()
 
     def listing(params):
@@ -151,3 +152,28 @@ def test_detail_minimal_mode_when_listing_has_no_title(settings, db, keyword_fil
     assert any("no tender title" in w for w in summary.warnings)
     # export by name still finds it through selected_query even without a stored title
     assert [r["tender_id"] for r in db.find_tenders_by_name("منصة الذكاء الاصطناعي")] == ["1001"]
+
+
+def test_visitor_mode_server_search_public_details_no_downloads(settings, db, keyword_filter):
+    """auth_mode=visitor: public listing with MultipleSearch, DetailsForVisitor page, attachments skipped."""
+    settings.data["auth_mode"] = "visitor"
+    settings.data["listing"]["search_param"] = "MultipleSearch"
+    vlist = "/Tender/AllSupplierTendersForVisitorAsync"
+    vdetail = "/Tender/DetailsForVisitor"
+
+    def listing(params):
+        assert params.get("MultipleSearch") == "منصة الذكاء الاصطناعي"
+        page = load_fixture("listing_page_1.json")
+        page["data"] = page["data"][:1]
+        return json_response(BASE + vlist, page)
+
+    routes = {vlist: listing,
+              vdetail: lambda params: html_response(BASE + vdetail, f"<h1>اسم المنافسة</h1><p>{params['STenderId']}</p>")}
+    pipeline, req = _pipeline(settings, db, keyword_filter, routes)
+    summary = pipeline.run(RunOptions(target=TenderTarget(name="منصة الذكاء الاصطناعي")))
+
+    assert summary.status == "ok", summary.error
+    assert [s.tender.tender_id for s in summary.selected] == ["1001"]
+    assert db.get_details("1001") == {"visitor_page": "اسم المنافسة\nabc1001=="}
+    assert summary.downloads == {}
+    assert [c[0].rsplit("/", 1)[-1] for c in req.calls] == ["AllSupplierTendersForVisitorAsync", "DetailsForVisitor"]

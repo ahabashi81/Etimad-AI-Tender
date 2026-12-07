@@ -57,6 +57,21 @@ class Settings:
         return str(self.get("endpoints.base_url")).rstrip("/")
 
     @property
+    def auth_mode(self) -> str:
+        """visitor (public endpoints, no login) or session (saved supplier login)."""
+        return "session" if str(self.get("auth_mode", "visitor")).lower() == "session" else "visitor"
+
+    def component_names(self, enabled_only: bool = True) -> list[str]:
+        """Detail components that belong to the current auth_mode."""
+        comps = self.get("details.components", {}) or {}
+        return [
+            name for name, cfg in comps.items()
+            if isinstance(cfg, dict)
+            and cfg.get("mode", "session") == self.auth_mode
+            and (cfg.get("enabled") or not enabled_only)
+        ]
+
+    @property
     def login_host(self) -> str:
         return str(self.get("endpoints.login_host", "login.etimad.sa"))
 

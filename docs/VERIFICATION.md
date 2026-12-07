@@ -1,5 +1,9 @@
 # التحقق من الافتراضات (Verification checklist)
 
+**تم التحقق في 2026-12-07 (وضع الزائر):** `AllSupplierTendersForVisitorAsync` بنفس المعاملات، والغلاف `data` و`totalCount` و`pageSize` و`currentPage`، وحقول `tenderName` و`agencyName` و`referenceNumber` و`tenderStatusId` و`submitionDate` و`lastOfferPresentationDate` و`tenderActivityName` و`isUGRP`، والبحث من الخادم بـ`MultipleSearch` و`TenderNumber`، وصفحة التفاصيل `DetailsForVisitor?STenderId=<tenderIdString>`. صفحة الدخول محمية بـCloudflare Turnstile.
+
+الجدول التالي يخص وضع المورد (session) الذي ما زال غير مؤكد.
+
 كل بند هنا مرتبط بمفتاح في `config/settings.json`. شغّل `discover` و`capture` ثم املأ عمود النتيجة وحدّث الإعدادات.
 
 | # | السؤال | أين يظهر الجواب | المفتاح في الإعدادات | الحالة |

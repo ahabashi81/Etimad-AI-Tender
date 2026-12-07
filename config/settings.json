@@ -1,5 +1,8 @@
 {
-  "_note": "Anything under a block with \"verified\": false is an ASSUMPTION observed only partially in DevTools. Run `python -m etimad_monitor discover` and update these values from data/raw/ before trusting results.",
+  "_note": "Anything under a block with \"verified\": false is an ASSUMPTION. Run `python -m etimad_monitor discover` and update these values from data/raw/ before trusting results.",
+
+  "_auth_mode_note": "visitor = public endpoints, no login (verified 2026-12-07). session = supplier endpoints with a saved login (login page is protected by Cloudflare Turnstile and does not work from an automated browser).",
+  "auth_mode": "visitor",
 
   "tender_name": null,
   "tender_id": null,
@@ -28,14 +31,16 @@
   },
 
   "headers": {
-    "_verified": false,
+    "_verified": true,
     "X-Requested-With": "XMLHttpRequest",
     "Accept": "application/json, text/javascript, */*; q=0.01"
   },
 
   "listing": {
-    "verified": false,
-    "path": "/Tender/AllSupplierTendersAsync",
+    "verified": true,
+    "_note": "path = public visitor listing (verified: same params, envelope data/totalCount/pageSize/currentPage). session_path = supplier listing, used only when auth_mode=session.",
+    "path": "/Tender/AllSupplierTendersForVisitorAsync",
+    "session_path": "/Tender/AllSupplierTendersAsync",
     "page_param": "pageNumber",
     "page_size_param": "PageSize",
     "page_size": 6,
@@ -43,8 +48,8 @@
     "publish_date_id": 5,
     "cache_buster_param": "_",
     "extra_params": {},
-    "search_param": null,
-    "referer_path": null,
+    "search_param": "MultipleSearch",
+    "referer_path": "/Tender/AllTendersForVisitor",
     "sorted_newest_first": false,
     "envelope_keys": ["data", "items", "result", "tenders", "Data", "Items", "Result"],
     "total_count_keys": ["totalCount", "totalRecords", "recordsTotal", "total", "TotalCount"],
@@ -52,39 +57,41 @@
   },
 
   "field_map": {
-    "_note": "Candidate JSON keys per field, tried in order (case-insensitive, dotted paths allowed). Only tenderId, tenderIdString, branchName, statusId, isUGR, ugrpRFXUrl were observed. Title/agency/date keys are GUESSES.",
+    "_note": "Candidate JSON keys per field, tried in order (case-insensitive). First key of each list verified on the visitor listing 2026-12-07.",
     "tender_id": ["tenderId"],
     "tender_id_string": ["tenderIdString"],
-    "tender_name": ["tenderName", "tenderTitle", "title", "name"],
-    "reference_number": ["referenceNumber", "tenderNumber", "referenceNo"],
-    "agency": ["agencyName", "governmentAgencyName", "agency"],
+    "tender_name": ["tenderName"],
+    "reference_number": ["referenceNumber", "tenderNumber"],
+    "agency": ["agencyName"],
     "branch_name": ["branchName"],
-    "status_id": ["statusId"],
-    "publish_date": ["publishDate", "submitionDate", "createdDate"],
-    "last_offer_date": ["lastOfferPresentationDate", "offersDeadline"],
-    "activity": ["tenderActivityName", "activityName"],
-    "is_ugr": ["isUGR"],
-    "external_url": ["ugrpRFXUrl"]
+    "status_id": ["tenderStatusId", "statusId"],
+    "publish_date": ["submitionDate"],
+    "last_offer_date": ["lastOfferPresentationDate"],
+    "activity": ["tenderActivityName"],
+    "is_ugr": ["isUGRP", "isUGR"],
+    "external_url": ["ugrpRfxUrl", "ugrpRFXUrl"]
   },
 
   "details": {
     "verified": false,
-    "_note": "Parameter names for View Components were NOT observed. {tender_id} and {tender_id_string} are substituted from the listing record.",
+    "_note": "Each component has a mode (visitor|session); only components of the current auth_mode are used. visitor_page (verified URL) is the public details page. Session View Component parameter names were NOT observed.",
     "filter_source": "listing",
-    "minimal_component": "relations",
-    "referer_path": null,
+    "minimal_component": "visitor_page",
+    "referer_path": "/Tender/AllTendersForVisitor",
     "components": {
-      "dates":         {"enabled": true,  "path": "/Tender/GetTenderDatesViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
-      "relations":     {"enabled": true,  "path": "/Tender/GetRelationsDetailsViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
-      "quantities":    {"enabled": false, "path": "/Tender/GetQuantitiesTableViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
-      "attachments":   {"enabled": true,  "path": "/Tender/GetAttachmentsViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
-      "news":          {"enabled": false, "path": "/Tender/GetTenderNewsViewComponent",          "params": {"tenderIdStr": "{tender_id_string}"}},
-      "local_content": {"enabled": false, "path": "/Tender/GetLocalContentDetailsViewComponent", "params": {"tenderIdStr": "{tender_id_string}"}}
+      "visitor_page":  {"mode": "visitor", "enabled": true,  "path": "/Tender/DetailsForVisitor",                 "params": {"STenderId": "{tender_id_string}"}},
+      "dates":         {"mode": "session", "enabled": true,  "path": "/Tender/GetTenderDatesViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
+      "relations":     {"mode": "session", "enabled": true,  "path": "/Tender/GetRelationsDetailsViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
+      "quantities":    {"mode": "session", "enabled": false, "path": "/Tender/GetQuantitiesTableViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
+      "attachments":   {"mode": "session", "enabled": true,  "path": "/Tender/GetAttachmentsViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
+      "news":          {"mode": "session", "enabled": false, "path": "/Tender/GetTenderNewsViewComponent",          "params": {"tenderIdStr": "{tender_id_string}"}},
+      "local_content": {"mode": "session", "enabled": false, "path": "/Tender/GetLocalContentDetailsViewComponent", "params": {"tenderIdStr": "{tender_id_string}"}}
     }
   },
 
   "attachments": {
     "verified": false,
+    "_note": "Attachments need a supplier session (auth_mode=session); they are skipped in visitor mode.",
     "component": "attachments",
     "max_download_mb": 100
   },
@@ -102,7 +109,7 @@
   },
 
   "stop_markers": {
-    "captcha": ["g-recaptcha", "hcaptcha", "captcha"]
+    "captcha": ["g-recaptcha", "hcaptcha", "cf-turnstile", "challenges.cloudflare.com"]
   },
 
   "export": {

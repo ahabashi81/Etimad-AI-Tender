@@ -70,19 +70,27 @@ def interactive_login(settings: Settings, wait_for_user: Callable[[str], str] = 
 
 @contextmanager
 def authenticated_context(settings: Settings, headless: bool | None = None) -> Iterator[object]:
-    """Yield a Playwright BrowserContext loaded from the saved storage_state."""
+    """Yield a Playwright BrowserContext.
+
+    auth_mode=visitor: a fresh context with no login (public endpoints only).
+    auth_mode=session: loaded from the saved storage_state.
+    """
     from playwright.sync_api import sync_playwright
 
+    session = settings.auth_mode == "session"
     storage_path = settings.path("storage_state")
-    if not storage_path.exists():
+    if session and not storage_path.exists():
         raise NoSessionError(f"No saved session at {storage_path}. Run: python -m etimad_monitor login")
     headless = settings.get("browser.headless", True) if headless is None else headless
     with sync_playwright() as p:
         browser = _launch(p, settings, headless=headless)
-        context = browser.new_context(storage_state=str(storage_path), locale="ar-SA")
+        kwargs = {"locale": "ar-SA"}
+        if session:
+            kwargs["storage_state"] = str(storage_path)
+        context = browser.new_context(**kwargs)
         try:
             yield context
-            # Persist refreshed cookies (sliding expiration) for the next run.
-            context.storage_state(path=str(storage_path))
+            if session:  # persist refreshed cookies (sliding expiration) for the next run
+                context.storage_state(path=str(storage_path))
         finally:
             browser.close()

@@ -23,8 +23,7 @@ class DetailFetcher:
         self.requests_made = 0
 
     def enabled_components(self) -> list[str]:
-        comps = self.settings.get("details.components", {}) or {}
-        return [name for name, cfg in comps.items() if isinstance(cfg, dict) and cfg.get("enabled")]
+        return self.settings.component_names(enabled_only=True)
 
     def fetch(self, tender: Tender, components: list[str] | None = None) -> dict[str, str]:
         """Fetch components, store HTML+text in tender_details, and attach text to the Tender."""

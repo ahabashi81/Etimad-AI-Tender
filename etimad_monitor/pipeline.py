@@ -120,7 +120,8 @@ class Pipeline:
         search_text = target.name if (single and target.name and self.client.supports_server_search) else None
         if single:
             how = "server-side search param" if search_text else "local filtering (no verified search param)"
-            log.info("single-tender mode: target %s, up to %d page(s), %s", target.describe(), max_pages, how,
+            log.info("single-tender mode (%s): target %s, up to %d page(s), %s", self.settings.auth_mode,
+                     target.describe(), max_pages, how,
                      extra={"stage": "listing", "tender_name": target.name})
         unverified = self.settings.unverified_sections()
         if unverified:
@@ -227,7 +228,11 @@ class Pipeline:
         elif already:
             log.info("details already fetched on %s; skipping (use --force to refetch)", row["details_fetched_at"], extra=ctx)
 
-        if opts.download:
+        if opts.download and self.settings.auth_mode != "session":
+            if not getattr(self, "_warned_visitor_downloads", False):
+                log.info("attachments need a supplier login (auth_mode=session); skipped in visitor mode", extra=ctx)
+                self._warned_visitor_downloads = True
+        elif opts.download:
             component = self.settings.get("attachments.component", "attachments")
             html = self.db.get_detail_html(tender.tender_id, component)
             for outcome in self.downloader.process(tender, html):

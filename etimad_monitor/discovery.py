@@ -120,8 +120,7 @@ def run_discovery(
     else:
         report["tender"] = {"tender_id": chosen.tender_id, "tender_id_string": chosen.tender_id_string,
                             "tender_name": chosen.tender_name}
-        comps = settings.get("details.components", {}) or {}
-        for name in comps:  # every configured component, enabled or not
+        for name in settings.component_names(enabled_only=False):  # every component of this auth_mode
             url, params = client.component_request(name, chosen)
             try:
                 resp = client.fetch_component(name, chosen)

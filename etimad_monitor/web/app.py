@@ -166,6 +166,7 @@ def create_app(
                 "exists": state.exists(),
                 "saved_at": datetime.fromtimestamp(state.stat().st_mtime, timezone.utc).isoformat() if state.exists() else None,
             },
+            "auth_mode": s.auth_mode,
             "unverified": s.unverified_sections(),
             "server_search": bool(s.get("listing.search_param")),
             "filter_source": s.get("details.filter_source", "listing"),
@@ -243,7 +244,7 @@ def create_app(
     @app.post("/api/jobs")
     def start_job(req: JobRequest):
         s = fresh_settings()
-        if not s.path("storage_state").exists():
+        if s.auth_mode == "session" and not s.path("storage_state").exists():
             raise HTTPException(400, "لا توجد جلسة محفوظة. سجّل الدخول أولًا (أمر login على جهازك).")
         try:
             target = TenderTarget(name=req.tender_name, tender_id=req.tender_id, mode=req.name_match)
