@@ -1,0 +1,10 @@
+{
+  "_synthetic": "Hand-written test data.",
+  "data": [
+    {"tenderId": 1004, "tenderIdString": "abc1004==", "tenderName": "مشروع روبوت محادثة لخدمة العملاء", "agencyName": "هيئة الاختبار", "branchName": "الفرع", "statusId": 4, "isUGR": false},
+    {"tenderId": 1005, "tenderIdString": "abc1005==", "tenderName": "Storage maintenance services", "agencyName": "Test Ministry", "branchName": "HQ", "statusId": 4, "isUGR": false},
+    {"tenderId": 1006, "tenderIdString": "abc1006==", "tenderName": "منافسة خارجية للذكاء الاصطناعي", "agencyName": "جهة خارجية", "branchName": "UGR", "statusId": 4, "isUGR": true, "ugrpRFXUrl": "https://ugrp.example.test/rfx/1"}
+  ],
+  "totalCount": 9,
+  "pageSize": 3
+}

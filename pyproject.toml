@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "etimad-ai-tender"
+version = "0.1.0"
+description = "Monitor Etimad supplier tenders, filter AI/data tenders by Arabic/English keywords, fetch details and attachments."
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "playwright>=1.45",
+    "openpyxl>=3.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+etimad = "etimad_monitor.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["etimad_monitor*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

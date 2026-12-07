@@ -1,0 +1,35 @@
+{
+  "_note": "match: word (whole word; Arabic clitic prefixes like ال/و/ب/لل allowed) or substring. weight adds to the score. exclude: if any of these appears in the same field, this keyword's hit is ignored.",
+  "min_score": 2,
+  "keywords": [
+    {"term": "ذكاء اصطناعي", "lang": "ar", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "تعلم الي", "lang": "ar", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "تعلم عميق", "lang": "ar", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "معالجة اللغات الطبيعية", "lang": "ar", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "رؤية حاسوبية", "lang": "ar", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "روبوت محادثة", "lang": "ar", "match": "word", "weight": 2, "category": "ai"},
+    {"term": "تحليل البيانات", "lang": "ar", "match": "word", "weight": 2, "category": "data"},
+    {"term": "علم البيانات", "lang": "ar", "match": "word", "weight": 2, "category": "data"},
+    {"term": "بيانات ضخمة", "lang": "ar", "match": "word", "weight": 2, "category": "data"},
+    {"term": "ذكاء الاعمال", "lang": "ar", "match": "word", "weight": 2, "category": "data"},
+    {"term": "تحول رقمي", "lang": "ar", "match": "word", "weight": 1, "category": "digital"},
+    {"term": "اتمتة", "lang": "ar", "match": "word", "weight": 1, "category": "digital"},
+
+    {"term": "artificial intelligence", "lang": "en", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "AI", "lang": "en", "match": "word", "weight": 2, "category": "ai", "exclude": ["adobe illustrator"]},
+    {"term": "machine learning", "lang": "en", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "deep learning", "lang": "en", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "NLP", "lang": "en", "match": "word", "weight": 2, "category": "ai"},
+    {"term": "LLM", "lang": "en", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "generative", "lang": "en", "match": "word", "weight": 2, "category": "ai"},
+    {"term": "computer vision", "lang": "en", "match": "word", "weight": 3, "category": "ai"},
+    {"term": "chatbot", "lang": "en", "match": "word", "weight": 2, "category": "ai"},
+    {"term": "RAG", "lang": "en", "match": "word", "weight": 2, "category": "ai"},
+    {"term": "data analytics", "lang": "en", "match": "word", "weight": 2, "category": "data"},
+    {"term": "data science", "lang": "en", "match": "word", "weight": 2, "category": "data"},
+    {"term": "big data", "lang": "en", "match": "word", "weight": 2, "category": "data"},
+    {"term": "business intelligence", "lang": "en", "match": "word", "weight": 2, "category": "data"},
+    {"term": "digital transformation", "lang": "en", "match": "word", "weight": 1, "category": "digital"},
+    {"term": "automation", "lang": "en", "match": "word", "weight": 1, "category": "digital"}
+  ]
+}

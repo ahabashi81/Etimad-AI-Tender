@@ -1,0 +1,33 @@
+# Runtime data: never commit (may contain tender data, cookies, personal info)
+data/
+downloads/
+exports/
+logs/
+.session/
+*.db
+*.sqlite
+*.sqlite3
+storage_state*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+
+# Local overrides
+config/settings.local.json
+.env
+.env.*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,111 @@
+{
+  "_note": "Anything under a block with \"verified\": false is an ASSUMPTION observed only partially in DevTools. Run `python -m etimad_monitor discover` and update these values from data/raw/ before trusting results.",
+
+  "tender_name": null,
+  "tender_id": null,
+  "name_match": "contains",
+
+  "paths": {
+    "db_path": "data/etimad.db",
+    "raw_dir": "data/raw",
+    "downloads_dir": "downloads",
+    "exports_dir": "exports",
+    "logs_dir": "logs",
+    "storage_state": ".session/storage_state.json"
+  },
+
+  "browser": {
+    "headless": true,
+    "channel": null
+  },
+
+  "endpoints": {
+    "verified": true,
+    "login_url": "https://login.etimad.sa/Account/Login?returnUrl=%2F",
+    "login_host": "login.etimad.sa",
+    "base_url": "https://tenders.etimad.sa",
+    "allowed_host_suffix": "etimad.sa"
+  },
+
+  "headers": {
+    "_verified": false,
+    "X-Requested-With": "XMLHttpRequest",
+    "Accept": "application/json, text/javascript, */*; q=0.01"
+  },
+
+  "listing": {
+    "verified": false,
+    "path": "/Tender/AllSupplierTendersAsync",
+    "page_param": "pageNumber",
+    "page_size_param": "PageSize",
+    "page_size": 6,
+    "publish_date_param": "PublishDateId",
+    "publish_date_id": 5,
+    "cache_buster_param": "_",
+    "extra_params": {},
+    "search_param": null,
+    "referer_path": null,
+    "sorted_newest_first": false,
+    "envelope_keys": ["data", "items", "result", "tenders", "Data", "Items", "Result"],
+    "total_count_keys": ["totalCount", "totalRecords", "recordsTotal", "total", "TotalCount"],
+    "page_count_keys": ["pageCount", "totalPages", "TotalPages", "PageCount"]
+  },
+
+  "field_map": {
+    "_note": "Candidate JSON keys per field, tried in order (case-insensitive, dotted paths allowed). Only tenderId, tenderIdString, branchName, statusId, isUGR, ugrpRFXUrl were observed. Title/agency/date keys are GUESSES.",
+    "tender_id": ["tenderId"],
+    "tender_id_string": ["tenderIdString"],
+    "tender_name": ["tenderName", "tenderTitle", "title", "name"],
+    "reference_number": ["referenceNumber", "tenderNumber", "referenceNo"],
+    "agency": ["agencyName", "governmentAgencyName", "agency"],
+    "branch_name": ["branchName"],
+    "status_id": ["statusId"],
+    "publish_date": ["publishDate", "submitionDate", "createdDate"],
+    "last_offer_date": ["lastOfferPresentationDate", "offersDeadline"],
+    "activity": ["tenderActivityName", "activityName"],
+    "is_ugr": ["isUGR"],
+    "external_url": ["ugrpRFXUrl"]
+  },
+
+  "details": {
+    "verified": false,
+    "_note": "Parameter names for View Components were NOT observed. {tender_id} and {tender_id_string} are substituted from the listing record.",
+    "filter_source": "listing",
+    "minimal_component": "relations",
+    "referer_path": null,
+    "components": {
+      "dates":         {"enabled": true,  "path": "/Tender/GetTenderDatesViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
+      "relations":     {"enabled": true,  "path": "/Tender/GetRelationsDetailsViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
+      "quantities":    {"enabled": false, "path": "/Tender/GetQuantitiesTableViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
+      "attachments":   {"enabled": true,  "path": "/Tender/GetAttachmentsViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
+      "news":          {"enabled": false, "path": "/Tender/GetTenderNewsViewComponent",          "params": {"tenderIdStr": "{tender_id_string}"}},
+      "local_content": {"enabled": false, "path": "/Tender/GetLocalContentDetailsViewComponent", "params": {"tenderIdStr": "{tender_id_string}"}}
+    }
+  },
+
+  "attachments": {
+    "verified": false,
+    "component": "attachments",
+    "max_download_mb": 100
+  },
+
+  "limits": {
+    "request_delay_min_seconds": 3,
+    "request_delay_max_seconds": 6,
+    "max_pages_per_run": 10,
+    "single_tender_max_pages": 20,
+    "max_detail_requests_per_run": 30,
+    "max_downloads_per_run": 20,
+    "retry_max_attempts": 2,
+    "retry_backoff_seconds": [30, 120],
+    "request_timeout_seconds": 60
+  },
+
+  "stop_markers": {
+    "captcha": ["g-recaptcha", "hcaptcha", "captcha"]
+  },
+
+  "export": {
+    "formats": ["csv", "xlsx"]
+  }
+}

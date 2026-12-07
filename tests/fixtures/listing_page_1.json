@@ -1,0 +1,10 @@
+{
+  "_synthetic": "Hand-written test data. Field names tenderId/tenderIdString/branchName/statusId/isUGR/ugrpRFXUrl were observed; tenderName/agencyName are ASSUMED.",
+  "data": [
+    {"tenderId": 1001, "tenderIdString": "abc1001==", "tenderName": "توريد وتطوير منصة الذكاء الاصطناعي لتحليل البيانات", "agencyName": "وزارة الاختبار", "branchName": "الفرع الرئيسي", "statusId": 4, "isUGR": false, "ugrpRFXUrl": null},
+    {"tenderId": 1002, "tenderIdString": "abc1002==", "tenderName": "صيانة المباني والمرافق", "agencyName": "أمانة الاختبار", "branchName": "فرع الصيانة", "statusId": 4, "isUGR": false, "ugrpRFXUrl": null},
+    {"tenderId": 1003, "tenderIdString": "abc1003==", "tenderName": "Machine Learning platform for document processing", "agencyName": "Test Authority", "branchName": "HQ", "statusId": 4, "isUGR": false, "ugrpRFXUrl": null}
+  ],
+  "totalCount": 9,
+  "pageSize": 3
+}

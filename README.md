@@ -1,0 +1,132 @@
+# Etimad AI Tender Monitoring
+
+أداة Python لمراقبة منافسات منصة **اعتماد** (tenders.etimad.sa) من حساب المورد، وفلترة منافسات الذكاء الاصطناعي والبيانات بكلمات مفتاحية عربية وإنجليزية، ثم جلب تفاصيل المنافسات المطابقة وتنزيل مرفقاتها وحفظ كل شيء في SQLite وتصديره إلى CSV/Excel.
+
+> **تنبيه مهم:** أسماء المعاملات وحقول الـJSON لم يتم التحقق منها كلها بعد. كل جزء غير مؤكد معزول في `config/settings.json` ومعلّم بـ`"verified": false`. ابدأ دائمًا بـ`discover` (انظر [docs/VERIFICATION.md](docs/VERIFICATION.md)) قبل الاعتماد على النتائج.
+
+## ما الذي يفعله
+
+| المرحلة | الوحدة | الحالة |
+|---|---|---|
+| دخول يدوي (CAPTCHA/MFA يحلها المستخدم) وحفظ `storage_state` | `session.py` | جاهز |
+| جلب القائمة `AllSupplierTendersAsync` مع pagination | `client.py`, `parser.py` | جاهز، المعاملات من الإعدادات |
+| فلترة عربي/إنجليزي من `config/keywords.json` | `keyword_filter.py`, `normalize.py` | جاهز ومختبر |
+| تفاصيل `Get*ViewComponent` | `details.py` | جاهز، أسماء المعاملات **افتراض** |
+| تنزيل المرفقات عبر نفس جلسة المتصفح | `attachments.py` | جاهز، شكل الروابط **افتراض** |
+| SQLite: `tenders`, `tender_details`, `attachments`, `monitoring_logs`, `runs` | `database.py` | جاهز |
+| تصدير CSV / Excel | `exporter.py` | جاهز |
+| وضع الاكتشاف (dump خام مع حجب الأسرار) | `discovery.py` | جاهز |
+| اختبار منافسة واحدة بالاسم `--tender-name` | كل المراحل | جاهز |
+
+## التثبيت (Windows / PowerShell)
+
+```powershell
+cd C:\dev\Etimad-AI-Tender
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -e ".[dev]"
+python -m playwright install chromium
+```
+
+لاستخدام Chrome أو Edge المثبت بدل Chromium ضع `"channel": "chrome"` أو `"msedge"` في قسم `browser` في الإعدادات.
+
+## الاستخدام
+
+### 1. تسجيل الدخول (مرة لكل جلسة)
+
+```powershell
+python -m etimad_monitor login
+```
+
+تفتح نافذة متصفح على صفحة دخول اعتماد. أدخل بياناتك وحل CAPTCHA وMFA بنفسك، وبعد ظهور صفحة المنافسات اضغط Enter في الطرفية. البرنامج لا يقرأ ولا يحفظ اسم المستخدم أو كلمة المرور، ويحفظ فقط الجلسة في `.session/storage_state.json` (مستثنى من git).
+
+### 2. الاكتشاف والتحقق (قبل أي تشغيل حقيقي)
+
+```powershell
+python -m etimad_monitor discover
+python -m etimad_monitor discover --tender-name "اسم المنافسة"
+python -m etimad_monitor capture
+```
+
+- `discover` يطلب صفحة واحدة من القائمة وكل الـView Components لمنافسة واحدة، ويحفظ الردود في `data/raw/<timestamp>/` بعد حجب الـcookies والـtokens. الملف `listing_page_1_fields.json` يعرض أسماء الحقول الحقيقية وأنواعها.
+- `capture` يفتح متصفحًا بالجلسة المحفوظة ويسجل كل طلبات `*.etimad.sa` أثناء تصفحك اليدوي (افتح منافسة واضغط على مرفق). هذا يكشف طلب التنزيل الحقيقي.
+
+بعدها حدّث `field_map` و`listing` و`details.components` في الإعدادات وغيّر `verified` إلى `true`.
+
+### 3. اختبار منافسة واحدة بالاسم
+
+```powershell
+python -m etimad_monitor run --tender-name "منصة الذكاء الاصطناعي" --export
+python -m etimad_monitor run --tender-name "اسم المنافسة الكامل" --name-match exact
+python -m etimad_monitor run --tender-id 123456 --no-download
+```
+
+اسم المنافسة يمر عبر كل المراحل:
+
+1. **القائمة:** إذا كان `listing.search_param` مضبوطًا (بعد التحقق من معامل البحث) يُرسل الاسم للخادم. غير ذلك (الوضع الحالي) يتم البحث محليًا في الصفحات حتى `single_tender_max_pages`، ويتوقف عند أول صفحة فيها تطابق.
+2. **المطابقة:** المقارنة بعد توحيد النص العربي (الهمزات، ة/ه، ى/ي، التشكيل). `contains` افتراضيًا، أو `exact`. إذا لم يوجد حقل عنوان في القائمة، اضبط `details.filter_source` على `detail_minimal` ليبحث في نص الـcomponent، أو استخدم `--tender-id`.
+3. **التفاصيل والمرفقات:** تُجلب دائمًا للمنافسة المستهدفة.
+4. **قاعدة البيانات:** `tender_name` محفوظ في `tenders` و`tender_details` و`attachments` و`monitoring_logs`، و`runs.target` يسجل الاسم المطلوب.
+5. **التصدير:** `export --tender-name` يصدّر هذه المنافسة ومرفقاتها فقط. المرفقات تُحفظ في `downloads/<tender_id>_<اسم-المنافسة>/`.
+
+يمكن أيضًا وضع الاسم في `config/settings.json` تحت `"tender_name"`، والـCLI يتغلب عليه.
+
+### 4. دورة مراقبة عادية
+
+```powershell
+python -m etimad_monitor run --export
+```
+
+### 5. أدوات أخرى
+
+```powershell
+python -m etimad_monitor export --all --format xlsx
+python -m etimad_monitor check-keywords "توريد منصة الذكاء الاصطناعي"
+```
+
+رموز الخروج: `0` نجاح، `2` توقف (انتهاء جلسة، 403/429، CAPTCHA)، `3` المنافسة المطلوبة غير موجودة.
+
+## الكلمات المفتاحية
+
+`config/keywords.json`: لكل كلمة `term` و`weight` و`match` (`word` أو `substring`) و`category` و`exclude` اختيارية. المنافسة تُعتبر مطابقة إذا كان مجموع الأوزان ≥ `min_score`.
+
+- العربية: إزالة التشكيل والتطويل، توحيد أ/إ/آ إلى ا، ة إلى ه، ى إلى ي، مع السماح بالسوابق (ال، و، ب، لل...).
+- الإنجليزية: مطابقة بحدود الكلمة، لذلك `AI` لا تطابق "maintenance" و`RAG` لا تطابق "storage".
+
+## الأمان والامتثال
+
+- لا تجاوز لـCAPTCHA أو MFA أو أي حماية. الدخول يدوي دائمًا.
+- لا تغيير لـUser-Agent ولا proxies.
+- طلبات بطيئة ومحدودة: تأخير عشوائي 3 إلى 6 ثوانٍ، وسقف للصفحات والتفاصيل والتنزيلات لكل دورة (`limits`).
+- توقف فوري بلا إعادة محاولة عند 401 أو 403 أو 429 أو التحويل لصفحة الدخول أو ظهور CAPTCHA أو HTML بدل JSON.
+- الـcookies والـtokens والبريد والجوال تُحجب في السجلات وملفات الاكتشاف (`redact.py`).
+- الجلسة لا تُرسل لأي نطاق خارج `*.etimad.sa`. روابط المرفقات الخارجية تُسجل كـ`blocked_host`، ومنافسات UGR تُعلّم للمراجعة اليدوية.
+- `data/`، `downloads/`، `exports/`، `logs/`، `.session/` كلها في `.gitignore`.
+- **قبل الجدولة:** راجع شروط استخدام منصة اعتماد وتأكد أن الجمع الآلي مسموح لحسابك. القدرة على التصفح اليدوي لا تعني الإذن بالأتمتة.
+
+## الاختبارات
+
+```powershell
+pytest
+```
+
+الاختبارات تعمل بلا إنترنت وبلا دخول، على transport وهمي وبيانات اصطناعية في `tests/fixtures/` (ليست ردودًا حقيقية من اعتماد). بعد `discover` يُفضل إضافة عينات حقيقية بعد حذف أي بيانات حساسة.
+
+## هيكل المشروع
+
+```
+config/            settings.json, keywords.json
+etimad_monitor/
+  cli.py           login | discover | capture | run | export | check-keywords
+  session.py       دخول يدوي + BrowserContext من storage_state
+  http.py          Requester (Playwright), شروط التوقف, RateLimiter
+  client.py        القائمة, View Components, التنزيل, retries
+  parser.py        JSON/HTML -> نماذج (بدون شبكة)
+  normalize.py     توحيد النص العربي
+  keyword_filter.py, classifier.py, tender_name.py
+  details.py, attachments.py, database.py, exporter.py, discovery.py, pipeline.py
+docs/              ROADMAP.md, VERIFICATION.md
+tests/
+```
+
+انظر [docs/ROADMAP.md](docs/ROADMAP.md) للمراحل القادمة.
