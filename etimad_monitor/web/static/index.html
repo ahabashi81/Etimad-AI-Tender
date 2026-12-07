@@ -81,6 +81,12 @@
   .tcard .actions { display: flex; gap: 8px; margin-top: 4px; }
   .tcard .actions a, .tcard .actions button { font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; text-decoration: none; color: var(--text); cursor: pointer; }
   .tcard .actions a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .tcard.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tcard .pick { display: inline-flex; gap: 6px; align-items: center; margin: 0; color: var(--text); font-size: 13px; cursor: pointer; }
+  .savebar { position: sticky; top: 64px; z-index: 4; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+  .savebar .count { font-weight: 600; flex: 1; }
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
   .pager { display: flex; gap: 6px; justify-content: center; align-items: center; margin-top: 16px; }
 </style>
 </head>
@@ -88,16 +94,59 @@
 <header>
   <h1>مراقبة منافسات اعتماد · AI Tender Monitoring</h1>
   <nav class="views">
-    <button data-view="browse" class="active">تصفح المنافسات</button>
+    <button data-view="live" class="active">بحث في اعتماد</button>
+    <button data-view="browse">المحفوظة <span id="saved-count" class="small"></span></button>
     <button data-view="monitor">المراقبة والتشغيل</button>
   </nav>
   <span id="session-chip" class="chip warn">...</span>
 </header>
 
-<main id="view-browse">
+<main id="view-live">
   <div class="browse">
     <aside class="card filters">
-      <h2 style="margin:0">الفلاتر</h2>
+      <h2 style="margin:0">البحث في منصة اعتماد</h2>
+      <div class="small muted">البحث يتم مباشرة في اعتماد ولا يُحفظ شيء. اختر ما يهمك من النتائج ثم اضغط «حفظ المحدد».</div>
+      <div><label>كلمات البحث (اسم المنافسة أو وصفها)</label><input type="text" id="l-q" placeholder="مثال: صيانة"></div>
+      <div class="row" style="gap:8px">
+        <div style="min-width:0"><label>رقم المنافسة</label><input type="text" id="l-number" dir="ltr"></div>
+        <div style="min-width:0"><label>الرقم المرجعي</label><input type="text" id="l-ref" dir="ltr"></div>
+      </div>
+      <div><label>الجهة الحكومية</label><input type="text" id="l-agency" list="l-agencies" placeholder="اكتب جزءًا من اسم الجهة"><datalist id="l-agencies"></datalist></div>
+      <div><label>النشاط الرئيسي</label><select id="l-activity"><option value="">الكل</option></select></div>
+      <div><label>نوع المنافسة</label><select id="l-type"><option value="">الكل</option></select></div>
+      <div><label>منطقة التنفيذ</label><select id="l-area"><option value="">الكل</option></select></div>
+      <div><label>حالة المنافسة</label><select id="l-category"><option value="">الكل</option></select></div>
+      <div><label>قيمة وثائق المنافسة</label><select id="l-booklet"><option value="">الكل</option></select></div>
+      <div><label>تاريخ النشر</label><select id="l-publish"></select></div>
+      <div class="row" style="gap:8px">
+        <div style="min-width:0"><label>آخر موعد للعروض من</label><input type="date" id="l-from" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></div>
+        <div style="min-width:0"><label>إلى</label><input type="date" id="l-to" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></div>
+      </div>
+      <div class="row" style="gap:8px;align-items:center">
+        <div style="min-width:0;max-width:130px"><label>نتائج في الصفحة</label><select id="l-size"></select></div>
+      </div>
+      <button class="primary" id="l-go">ابحث في اعتماد</button>
+      <button id="l-reset">مسح الفلاتر</button>
+      <div id="l-lookups-status" class="small muted"></div>
+    </aside>
+    <section>
+      <div class="savebar" id="l-savebar">
+        <span class="count" id="l-count">حدد الفلاتر ثم اضغط «ابحث في اعتماد».</span>
+        <label class="pick"><input type="checkbox" id="l-all"> تحديد الصفحة</label>
+        <label class="pick"><input type="checkbox" id="l-details"> مع صفحة التفاصيل</label>
+        <button class="primary" id="l-save" disabled>حفظ المحدد (0)</button>
+      </div>
+      <div id="l-msg"></div>
+      <div class="cards" id="l-cards"></div>
+      <div class="pager" id="l-pager"></div>
+    </section>
+  </div>
+</main>
+
+<main id="view-browse" hidden>
+  <div class="browse">
+    <aside class="card filters">
+      <h2 style="margin:0">تصفية المحفوظة</h2>
       <div><label>بحث (اسم، جهة، نشاط، رقم مرجعي)</label><input type="text" id="f-q" placeholder="مثال: ذكاء اصطناعي"></div>
       <div><label>الجهة الحكومية</label><select id="f-agency"><option value="">الكل</option></select></div>
       <div><label>النشاط</label><select id="f-activity"><option value="">الكل</option></select></div>
@@ -107,19 +156,10 @@
         <div style="min-width:0"><label>إلى</label><input type="date" id="f-to" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></div>
       </div>
       <div class="checks" style="flex-direction:column;gap:8px;margin:0">
-        <label><input type="checkbox" id="f-open" checked> المفتوحة فقط (لم ينتهِ موعدها)</label>
+        <label><input type="checkbox" id="f-open"> المفتوحة فقط (لم ينتهِ موعدها)</label>
         <label><input type="checkbox" id="f-matched"> المطابقة لكلماتي المفتاحية فقط</label>
       </div>
       <button id="f-reset">مسح الفلاتر</button>
-      <hr style="border:none;border-top:1px solid var(--line);width:100%;margin:2px 0">
-      <h2 style="margin:0">تحديث البيانات من اعتماد</h2>
-      <div class="small muted">يجلب أحدث المنافسات العامة، ثم يبحث في اعتماد بكل كلمة من كلماتك المفتاحية. بتأخير 3 إلى 6 ثوانٍ بين الطلبات.</div>
-      <div class="row" style="gap:8px;align-items:center">
-        <div style="min-width:0;max-width:120px"><label>صفحات الأحدث</label><input type="text" id="sync-pages" dir="ltr" value="5"></div>
-        <label style="display:inline-flex;gap:6px;align-items:center;color:var(--text);margin-top:16px"><input type="checkbox" id="sync-kw" checked> بحث بالكلمات</label>
-      </div>
-      <button class="primary" id="btn-sync">تحديث الآن</button>
-      <div id="sync-status" class="small muted"></div>
     </aside>
     <section>
       <div class="results-bar">
@@ -127,6 +167,7 @@
         <label style="margin:0">ترتيب</label>
         <select id="b-sort" style="width:auto">
           <option value="deadline">الأقرب إغلاقًا</option>
+          <option value="saved">الأحدث حفظًا</option>
           <option value="published">الأحدث نشرًا</option>
           <option value="score">الأعلى مطابقة</option>
         </select>
@@ -384,7 +425,7 @@ function remaining(deadline) {
   return `<span class="chip ${cls}">متبقٍ ${days} يوم ${hours} ساعة</span>`;
 }
 function browseQuery() {
-  const p = new URLSearchParams({page: bPage, page_size: BPS, sort: $("b-sort").value,
+  const p = new URLSearchParams({page: bPage, page_size: BPS, sort: $("b-sort").value, saved_only: true,
     open_only: $("f-open").checked, matched_only: $("f-matched").checked});
   for (const [k, id] of [["q", "f-q"], ["agency", "f-agency"], ["activity", "f-activity"], ["tender_type", "f-type"], ["deadline_from", "f-from"], ["deadline_to", "f-to"]]) {
     const v = $(id).value.trim(); if (v) p.set(k, v);
@@ -392,7 +433,7 @@ function browseQuery() {
   return p;
 }
 async function loadFacets() {
-  const f = await (await api("/api/facets")).json();
+  const f = await (await api("/api/facets?saved_only=true")).json();
   for (const [id, key] of [["f-agency", "agency"], ["f-activity", "activity"], ["f-type", "tender_type"]]) {
     const sel = $(id), cur = sel.value;
     sel.innerHTML = '<option value="">الكل</option>' + f[key].map(o => `<option value="${esc(o.value)}">${esc(o.value)} (${o.count})</option>`).join("");
@@ -401,7 +442,7 @@ async function loadFacets() {
 }
 async function loadBrowse() {
   const r = await (await api("/api/browse?" + browseQuery())).json();
-  $("b-count").textContent = `${r.total.toLocaleString("en-US")} منافسة`;
+  $("b-count").textContent = `${r.total.toLocaleString("en-US")} منافسة محفوظة`;
   $("b-cards").innerHTML = r.items.length ? r.items.map(t => {
     const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k.term)}</span>`).join("");
     const link = t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : "";
@@ -418,14 +459,23 @@ async function loadBrowse() {
         <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
       </div>
       ${kws ? `<div>${kws}</div>` : ""}
-      <div class="actions">${link}<button onclick="openTender('${esc(t.tender_id)}')">التفاصيل</button></div>
+      <div class="actions">${link}<button onclick="openTender('${esc(t.tender_id)}')">التفاصيل</button>
+        <button onclick="unsave('${esc(t.tender_id)}')">إزالة من المحفوظة</button></div>
     </article>`;
-  }).join("") : `<div class="card empty" style="grid-column:1/-1">لا توجد منافسات بهذه الفلاتر. ${r.last_sync ? "" : "اضغط «تحديث الآن» لجلب المنافسات من اعتماد."}</div>`;
+  }).join("") : `<div class="card empty" style="grid-column:1/-1">لا توجد منافسات محفوظة بهذه الفلاتر. ابحث في «بحث في اعتماد» واحفظ ما يهمك.</div>`;
   const pages = Math.max(1, Math.ceil(r.total / BPS));
   $("b-pager").innerHTML = pages > 1 ? `<button ${bPage <= 1 ? "disabled" : ""} onclick="bGo(${bPage - 1})">السابق</button>
     <span class="small muted">صفحة ${bPage} من ${pages}</span>
     <button ${bPage >= pages ? "disabled" : ""} onclick="bGo(${bPage + 1})">التالي</button>` : "";
-  $("sync-status").innerHTML = r.last_sync ? `آخر تحديث: ${fmt(r.last_sync.finished_at)} ${statusChip(r.last_sync.status)} · ${r.last_sync.tenders_seen} منافسة` : "لم يتم أي تحديث بعد.";
+}
+async function unsave(id) {
+  try { await api("/api/saved/" + encodeURIComponent(id), {method: "DELETE"}); } catch (e) { alert(e.message); }
+  loadBrowse(); loadFacets(); loadSavedCount();
+  liveItems.forEach(t => { if (t.tender_id === id) t.saved = false; }); renderLive();
+}
+async function loadSavedCount() {
+  const r = await (await api("/api/browse?saved_only=true&open_only=false&page_size=1")).json();
+  $("saved-count").textContent = r.total ? `(${r.total})` : "";
 }
 function bGo(p) { bPage = p; loadBrowse(); window.scrollTo({top: 0, behavior: "smooth"}); }
 let bTimer;
@@ -434,32 +484,142 @@ const bReload = () => { bPage = 1; clearTimeout(bTimer); bTimer = setTimeout(loa
 ["f-agency", "f-activity", "f-type", "f-from", "f-to", "f-open", "f-matched", "b-sort"].forEach(id => $(id).onchange = bReload);
 $("f-reset").onclick = () => {
   ["f-q", "f-agency", "f-activity", "f-type", "f-from", "f-to"].forEach(id => $(id).value = "");
-  $("f-open").checked = true; $("f-matched").checked = false; bReload();
-};
-$("btn-sync").onclick = async () => {
-  const pages = parseInt($("sync-pages").value, 10);
-  try {
-    const job = await (await api("/api/jobs", {method: "POST", body: JSON.stringify({kind: "sync",
-      sync_pages: Number.isFinite(pages) ? Math.min(Math.max(pages, 1), 50) : null, sync_keywords: $("sync-kw").checked})})).json();
-    renderJob(job); $("sync-status").innerHTML = '<span class="chip info">جاري التحديث... تابع السجل في «المراقبة والتشغيل»</span>';
-  } catch (e) { alert(e.message); }
+  $("f-open").checked = false; $("f-matched").checked = false; bReload();
 };
 document.querySelectorAll("nav.views button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.views button").forEach(x => x.classList.toggle("active", x === b));
-  $("view-browse").hidden = b.dataset.view !== "browse";
-  $("view-monitor").hidden = b.dataset.view !== "monitor";
+  for (const v of ["live", "browse", "monitor"]) $("view-" + v).hidden = b.dataset.view !== v;
+  if (b.dataset.view === "browse") { loadFacets(); loadBrowse(); }
 });
+
+// ------------------------------------------------------------- live search
+let lPage = 1, lTotalPages = 0, liveItems = [], lookups = null, agencyByLabel = new Map(), lBusy = false;
+const picked = new Map();  // tender_id -> name (kept across result pages)
+const opts = (list) => list.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+async function loadLookups(refresh = false) {
+  $("l-lookups-status").innerHTML = '<span class="spinner"></span> تحميل قوائم الجهات والأنشطة من اعتماد...';
+  try {
+    lookups = await (await api("/api/live/lookups" + (refresh ? "?refresh=true" : ""))).json();
+  } catch (e) { $("l-lookups-status").textContent = "تعذر تحميل القوائم: " + e.message; return; }
+  agencyByLabel = new Map(lookups.agencies.map(a => [a.label, a.value]));
+  $("l-agencies").innerHTML = lookups.agencies.map(a => `<option value="${esc(a.label)}"></option>`).join("");
+  $("l-activity").innerHTML = '<option value="">الكل</option>' + opts(lookups.activities);
+  $("l-type").innerHTML = '<option value="">الكل</option>' + opts(lookups.types);
+  $("l-area").innerHTML = '<option value="">الكل</option>' + opts(lookups.areas);
+  $("l-category").innerHTML = '<option value="">الكل</option>' + opts(lookups.categories);
+  $("l-category").value = "2";
+  $("l-booklet").innerHTML = '<option value="">الكل</option>' + opts(lookups.booklet_ranges);
+  $("l-publish").innerHTML = opts(lookups.publish_dates);
+  $("l-publish").value = lookups.default_publish_date;
+  $("l-size").innerHTML = lookups.page_sizes.map(n => `<option>${n}</option>`).join("");
+  $("l-size").value = String(lookups.page_sizes[lookups.page_sizes.length - 1]);
+  $("l-lookups-status").innerHTML = `${lookups.agencies.length.toLocaleString("en-US")} جهة · ${lookups.activities.length} نشاط · <a href="#" id="l-refresh">تحديث القوائم</a>`;
+  $("l-refresh").onclick = (e) => { e.preventDefault(); loadLookups(true); };
+}
+function liveFilters() {
+  const f = {q: $("l-q").value, tender_number: $("l-number").value, reference_number: $("l-ref").value,
+    activity_id: $("l-activity").value, type_id: $("l-type").value, area_id: $("l-area").value,
+    category: $("l-category").value, booklet_range: $("l-booklet").value, publish_date: $("l-publish").value,
+    deadline_from: $("l-from").value, deadline_to: $("l-to").value};
+  const ag = $("l-agency").value.trim();
+  if (ag) {
+    const code = agencyByLabel.get(ag) || (/^\d+$/.test(ag) ? ag : null);
+    if (!code) throw new Error("اختر الجهة من القائمة المقترحة.");
+    f.agency_code = code;
+  }
+  return f;
+}
+async function liveSearch(page = 1) {
+  if (lBusy) return;
+  let filters;
+  try { filters = liveFilters(); } catch (e) { $("l-msg").innerHTML = `<div class="banner warn">${esc(e.message)}</div>`; return; }
+  lBusy = true; $("l-go").disabled = true;
+  $("l-msg").innerHTML = "";
+  $("l-count").innerHTML = '<span class="spinner"></span> جاري البحث في اعتماد...';
+  try {
+    const r = await (await api("/api/live/search", {method: "POST", body: JSON.stringify({filters, page, page_size: parseInt($("l-size").value, 10) || 24})})).json();
+    lPage = r.page; lTotalPages = r.pages; liveItems = r.items;
+    $("l-count").textContent = `${r.total.toLocaleString("en-US")} نتيجة في اعتماد · صفحة ${r.page} من ${Math.max(1, r.pages)}`;
+  } catch (e) {
+    $("l-count").textContent = "";
+    $("l-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`;
+  } finally { lBusy = false; $("l-go").disabled = false; }
+  renderLive();
+}
+function renderLive() {
+  $("l-cards").innerHTML = liveItems.length ? liveItems.map(t => {
+    const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k)}</span>`).join("");
+    const isPicked = picked.has(t.tender_id);
+    return `<article class="tcard ${isPicked ? "picked" : ""}">
+      <div class="top">
+        ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
+        ${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">تطابق كلماتي</span>' : ""}${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}</div>
+      ${t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${esc(t.tender_name || t.tender_id)}</a>` : `<span class="name">${esc(t.tender_name || t.tender_id)}</span>`}
+      <div class="meta">
+        <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
+        <span>النشاط</span><span>${esc(t.activity || "—")}</span>
+        <span>الرقم المرجعي</span><span dir="ltr" style="text-align:right">${esc(t.reference_number || "—")}</span>
+        <span>تاريخ النشر</span><span>${dateOnly(t.publish_date)}</span>
+        <span>آخر موعد للعروض</span><span>${t.last_offer_date ? esc(String(t.last_offer_date).slice(0, 16).replace("T", " ")) : "—"}</span>
+        <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
+      </div>
+      ${kws ? `<div>${kws}</div>` : ""}
+      <div class="actions">${t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}</div>
+    </article>`;
+  }).join("") : (lTotalPages === 0 && $("l-count").textContent.includes("نتيجة") ? `<div class="card empty" style="grid-column:1/-1">لا توجد نتائج في اعتماد بهذه الفلاتر.</div>` : "");
+  $("l-pager").innerHTML = lTotalPages > 1 ? `<button ${lPage <= 1 ? "disabled" : ""} onclick="lGo(${lPage - 1})">السابق</button>
+    <span class="small muted">صفحة ${lPage} من ${lTotalPages}</span>
+    <button ${lPage >= lTotalPages ? "disabled" : ""} onclick="lGo(${lPage + 1})">التالي</button>` : "";
+  const selectable = liveItems.filter(t => !t.saved);
+  $("l-all").checked = selectable.length > 0 && selectable.every(t => picked.has(t.tender_id));
+  $("l-save").disabled = picked.size === 0;
+  $("l-save").textContent = `حفظ المحدد (${picked.size})`;
+}
+function togglePick(id, on) {
+  const t = liveItems.find(x => x.tender_id === id);
+  if (on) picked.set(id, t ? t.tender_name : id); else picked.delete(id);
+  renderLive();
+}
+function lGo(p) { liveSearch(p); window.scrollTo({top: 0, behavior: "smooth"}); }
+$("l-go").onclick = () => liveSearch(1);
+["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") liveSearch(1); });
+$("l-all").onchange = () => {
+  for (const t of liveItems) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, t.tender_name); else picked.delete(t.tender_id); }
+  renderLive();
+};
+$("l-reset").onclick = () => {
+  ["l-q", "l-number", "l-ref", "l-agency", "l-activity", "l-type", "l-area", "l-booklet", "l-from", "l-to"].forEach(id => $(id).value = "");
+  if (lookups) { $("l-category").value = "2"; $("l-publish").value = lookups.default_publish_date; }
+};
+$("l-save").onclick = async () => {
+  const ids = [...picked.keys()];
+  const withDetails = $("l-details").checked;
+  $("l-save").disabled = true;
+  $("l-msg").innerHTML = `<div class="banner info"><span class="spinner"></span> جاري حفظ ${ids.length} منافسة${withDetails ? " وجلب صفحات التفاصيل (بتأخير بين الطلبات)" : ""}...</div>`;
+  try {
+    const r = await (await api("/api/live/save", {method: "POST", body: JSON.stringify({tender_ids: ids, fetch_details: withDetails})})).json();
+    for (const id of r.saved) picked.delete(id);
+    liveItems.forEach(t => { if (r.saved.includes(t.tender_id)) t.saved = true; });
+    let msg = `تم حفظ ${r.saved.length} منافسة`;
+    if (withDetails) msg += ` · تفاصيل ${r.details_fetched.length}`;
+    if (r.missing.length) msg += ` · ${r.missing.length} لم تعد في نتائج البحث الحالية، ابحث عنها مرة أخرى`;
+    if (r.warnings.length) msg += "<br><span class='small'>" + r.warnings.map(esc).join("<br>") + "</span>";
+    $("l-msg").innerHTML = `<div class="banner ok">${msg}</div>`;
+    loadSavedCount();
+  } catch (e) { $("l-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+  renderLive();
+};
 
 async function refresh() {
   const wasRunning = jobRunning;
   try { await Promise.all([loadStatus(), pollLogs()]); } catch (e) { console.error(e); }
-  if (wasRunning && !jobRunning) { loadTenders(); loadRuns(); loadFacets(); loadBrowse(); }
-  $("btn-sync").disabled = jobRunning;
+  if (wasRunning && !jobRunning) { loadTenders(); loadRuns(); loadFacets(); loadBrowse(); loadSavedCount(); }
 }
 (async () => {
   const st = await (await api("/api/status")).json();
   lastLogId = Math.max(0, (st.max_log_id || 0) - 60);
-  await refresh(); loadTenders(); loadRuns(); loadFacets(); loadBrowse();
+  loadLookups();
+  await refresh(); loadTenders(); loadRuns(); loadFacets(); loadBrowse(); loadSavedCount();
   setInterval(refresh, 2000);
 })();
 </script>

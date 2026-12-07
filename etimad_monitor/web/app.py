@@ -100,6 +100,17 @@ class KeywordCheck(BaseModel):
     text: str
 
 
+class LiveSearchRequest(BaseModel):
+    filters: dict[str, Any] = {}
+    page: int = 1
+    page_size: int = 24
+
+
+class SaveRequest(BaseModel):
+    tender_ids: list[str]
+    fetch_details: bool = False
+
+
 def _row(r) -> dict[str, Any]:
     return {k: r[k] for k in r.keys()}
 
@@ -128,6 +139,7 @@ def create_app(
     keywords_path: str | None = None,
     runner: Callable[[Settings, RunOptions], Any] | None = None,
     discoverer: Callable[[Settings, TenderTarget, int], Path] | None = None,
+    live_runner: Callable[[Callable[[Any], Any]], Any] | None = None,
 ) -> FastAPI:
     settings = load_settings(config_path)
     setup_logging(settings.path("logs_dir"))
@@ -141,6 +153,14 @@ def create_app(
             return run_monitor(s, opts, keywords_path)
     if discoverer is None:
         from etimad_monitor.service import run_discover as discoverer  # type: ignore[assignment]
+
+    if live_runner is None:
+        from etimad_monitor.live_search import BrowserWorker
+
+        live_runner = BrowserWorker(settings)
+    from etimad_monitor.live_search import LiveSearch, SearchInputError
+
+    live = LiveSearch(settings, live_runner)
 
     def fresh_settings() -> Settings:
         return load_settings(config_path)  # pick up edits to settings.json without a restart
@@ -206,13 +226,14 @@ def create_app(
     @app.get("/api/browse")
     def browse(q: str | None = None, agency: str | None = None, activity: str | None = None,
                tender_type: str | None = None, deadline_from: str | None = None, deadline_to: str | None = None,
-               open_only: bool = True, matched_only: bool = False, sort: str = "deadline",
-               page: int = 1, page_size: int = 24):
+               open_only: bool = True, matched_only: bool = False, saved_only: bool = False,
+               sort: str = "deadline", page: int = 1, page_size: int = 24):
         d = db()
         try:
             rows, total = d.browse(q=q, agency=agency, activity=activity, tender_type=tender_type,
                                    deadline_from=deadline_from, deadline_to=deadline_to, open_only=open_only,
-                                   matched_only=matched_only, sort=sort, page=page, page_size=page_size)
+                                   matched_only=matched_only, saved_only=saved_only, sort=sort, page=page,
+                                   page_size=page_size)
             last_sync = d.conn.execute(
                 "SELECT finished_at, status, tenders_seen FROM runs WHERE mode = 'sync' ORDER BY started_at DESC LIMIT 1"
             ).fetchone()
@@ -223,10 +244,77 @@ def create_app(
             d.close()
 
     @app.get("/api/facets")
-    def facets():
+    def facets(saved_only: bool = False):
         d = db()
         try:
-            return d.facets()
+            return d.facets(saved_only=saved_only)
+        finally:
+            d.close()
+
+    # ------------------------------------------------- live search on Etimad
+    def _live_error(exc: Exception) -> HTTPException:
+        from etimad_monitor.http import StopRunError
+
+        if isinstance(exc, SearchInputError):
+            return HTTPException(400, str(exc))
+        if isinstance(exc, StopRunError):
+            return HTTPException(503, f"توقف البحث احترازيًا: {exc}")
+        return HTTPException(502, f"تعذر الاتصال بمنصة اعتماد: {exc}")
+
+    @app.get("/api/live/lookups")
+    def live_lookups(refresh: bool = False):
+        try:
+            return live.lookups(refresh=refresh)
+        except Exception as exc:  # noqa: BLE001
+            raise _live_error(exc)
+
+    @app.post("/api/live/search")
+    def live_search(req: LiveSearchRequest):
+        try:
+            res = live.search(req.filters, req.page, req.page_size)
+        except Exception as exc:  # noqa: BLE001
+            raise _live_error(exc)
+        kf = KeywordFilter.from_config(load_keywords(keywords_path))
+        d = db()
+        try:
+            saved = d.saved_ids(t.tender_id for t in res["tenders"])
+        finally:
+            d.close()
+        items = []
+        for t in res["tenders"]:
+            match = kf.match_tender(t)
+            items.append({
+                "tender_id": t.tender_id, "tender_id_string": t.tender_id_string, "tender_name": t.tender_name,
+                "reference_number": t.reference_number, "agency": t.agency, "branch_name": t.branch_name,
+                "activity": t.activity, "tender_type": t.tender_type, "booklet_price": t.booklet_price,
+                "publish_date": t.publish_date, "last_offer_date": t.last_offer_date,
+                "last_enquiries_date": t.last_enquiries_date, "is_ugr": t.is_ugr, "external_url": t.external_url,
+                "remaining_days": t.raw.get("remainingDays"),
+                "etimad_url": _tender_page_url(settings.base_url, {"tender_id_string": t.tender_id_string}),
+                "saved": t.tender_id in saved, "matched": match.matched, "matched_keywords": match.terms,
+            })
+        return {"total": res["total"], "page": res["page"], "page_size": res["page_size"],
+                "pages": res["pages"], "items": items}
+
+    @app.post("/api/live/save")
+    def live_save(req: SaveRequest):
+        kf = KeywordFilter.from_config(load_keywords(keywords_path))
+        d = db()
+        try:
+            result = live.save(d, kf, req.tender_ids, fetch_details=req.fetch_details)
+        except Exception as exc:  # noqa: BLE001
+            raise _live_error(exc)
+        finally:
+            d.close()
+        return asdict(result)
+
+    @app.delete("/api/saved/{tender_id}")
+    def unsave(tender_id: str):
+        d = db()
+        try:
+            if not d.unsave(tender_id):
+                raise HTTPException(404, "المنافسة ليست ضمن المحفوظة")
+            return {"ok": True}
         finally:
             d.close()
 

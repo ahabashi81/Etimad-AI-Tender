@@ -122,7 +122,7 @@ class Database:
     # Columns added after the first release; ALTER existing databases in place.
     _ADDED_COLUMNS = {
         "tenders": {"tender_type": "TEXT", "booklet_price": "TEXT", "last_enquiries_date": "TEXT",
-                    "selected_query": "TEXT"},
+                    "selected_query": "TEXT", "saved_at": "TEXT"},
     }
 
     def _migrate(self) -> None:
@@ -226,6 +226,29 @@ class Database:
         self.conn.execute("UPDATE tenders SET details_fetched_at = ? WHERE tender_id = ?", (utcnow(), tender_id))
         self.conn.commit()
 
+    # ----------------------------------------------------------------- saved
+    def mark_saved(self, tender_ids: Iterable[str]) -> None:
+        """Tenders the user picked from a live Etimad search (shown under «المحفوظة»)."""
+        now = utcnow()
+        self.conn.executemany("UPDATE tenders SET saved_at = COALESCE(saved_at, ?) WHERE tender_id = ?",
+                              [(now, tid) for tid in tender_ids])
+        self.conn.commit()
+
+    def unsave(self, tender_id: str) -> bool:
+        cur = self.conn.execute("UPDATE tenders SET saved_at = NULL WHERE tender_id = ? AND saved_at IS NOT NULL",
+                                (tender_id,))
+        self.conn.commit()
+        return cur.rowcount > 0
+
+    def saved_ids(self, tender_ids: Iterable[str]) -> set[str]:
+        ids = [str(t) for t in tender_ids]
+        if not ids:
+            return set()
+        rows = self.conn.execute(
+            f"SELECT tender_id FROM tenders WHERE saved_at IS NOT NULL AND tender_id IN ({', '.join('?' for _ in ids)})",
+            ids)
+        return {r["tender_id"] for r in rows}
+
     def find_tenders_by_name(self, name: str, mode: str = "contains") -> list[sqlite3.Row]:
         norm = normalize_text(name)
         # Also return tenders that an earlier --tender-name run selected (e.g. matched via detail text).
@@ -257,6 +280,7 @@ class Database:
         "published": "publish_date DESC",
         "score": "match_score DESC, last_offer_date ASC",
         "seen": "last_seen DESC",
+        "saved": "saved_at DESC",
     }
 
     def browse(
@@ -270,6 +294,7 @@ class Database:
         deadline_to: str | None = None,
         open_only: bool = False,
         matched_only: bool = False,
+        saved_only: bool = False,
         now: str | None = None,
         sort: str = "deadline",
         page: int = 1,
@@ -298,6 +323,8 @@ class Database:
             args.append(now or datetime.now().replace(microsecond=0).isoformat())
         if matched_only:
             clauses.append("matched = 1")
+        if saved_only:
+            clauses.append("saved_at IS NOT NULL")
         where = (" WHERE " + " AND ".join(clauses)) if clauses else ""
         total = self.conn.execute(f"SELECT COUNT(*) FROM tenders{where}", args).fetchone()[0]
         order = self.BROWSE_SORTS.get(sort, self.BROWSE_SORTS["deadline"])
@@ -308,11 +335,12 @@ class Database:
         ))
         return rows, total
 
-    def facets(self) -> dict[str, list[dict[str, Any]]]:
+    def facets(self, saved_only: bool = False) -> dict[str, list[dict[str, Any]]]:
         out = {}
+        extra = " AND saved_at IS NOT NULL" if saved_only else ""
         for col in ("agency", "activity", "tender_type"):
             rows = self.conn.execute(
-                f"SELECT {col} AS value, COUNT(*) AS n FROM tenders WHERE {col} IS NOT NULL AND {col} != '' "
+                f"SELECT {col} AS value, COUNT(*) AS n FROM tenders WHERE {col} IS NOT NULL AND {col} != ''{extra} "
                 f"GROUP BY {col} ORDER BY n DESC, {col} LIMIT 300"
             )
             out[col] = [{"value": r["value"], "count": r["n"]} for r in rows]

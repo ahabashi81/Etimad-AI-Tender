@@ -100,6 +100,41 @@
     "max_download_mb": 100
   },
 
+  "live_search": {
+    "verified": true,
+    "_note": "Live search on Etimad from the web UI (verified 2026-12-07 from the visitor search form frmSearch). Nothing is stored until you press Save.",
+    "path": "/Tender/AllSupplierTendersForVisitorAsync",
+    "referer_path": "/Tender/AllTendersForVisitor",
+    "default_publish_date_id": 5,
+    "page_sizes": [6, 12, 18, 24],
+    "delay_min_seconds": 2,
+    "delay_max_seconds": 4,
+    "max_page": 300,
+    "max_save_per_request": 50,
+    "lookups_ttl_hours": 24,
+    "fixed_params": {"IsSearch": "true", "Sort": "SubmitionDate", "SortDirection": "DESC"},
+    "params": {
+      "q": "MultipleSearch",
+      "tender_number": "TenderNumber",
+      "reference_number": "ReferenceNumber",
+      "agency_code": "AgencyCode",
+      "activity_id": "TenderActivityId",
+      "type_id": "TenderTypeId",
+      "area_id": "TenderAreasIdString",
+      "category": "TenderCategory",
+      "booklet_range": "ConditionaBookletRange",
+      "publish_date": "PublishDateId",
+      "deadline_from": "FromLastOfferPresentationDateString",
+      "deadline_to": "ToLastOfferPresentationDateString"
+    },
+    "lookups": {
+      "agencies": "/Tender/GetAllAgenciesAsync",
+      "activities": "/Tender/GetMainActivitiesAsync",
+      "types": "/Qualification/GetTenderTypes",
+      "areas": "/Tender/GetAreasAsync"
+    }
+  },
+
   "limits": {
     "request_delay_min_seconds": 3,
     "request_delay_max_seconds": 6,
