@@ -154,13 +154,13 @@
   },
 
   "ai_scan": {
-    "_note": "«منافسات الذكاء الاصطناعي»: max_pages = أقصى صفحات (24 منافسة لكل صفحة) تُقرأ في الفحص الواحد. النتيجة تُحفظ cache_minutes دقيقة، وتفاصيل كل منافسة details_max_age_hours ساعة. default_publish_date_id 3 = منذ أسبوع. min_gap_seconds = أقل فاصل بين طلبات الفحص (اعتماد ردّت 429 على طلبات متتابعة أسرع). بعد 403/429 ننتظر block_cooldown_seconds مرة واحدة ثم نتوقف.",
+    "_note": "«منافسات الذكاء الاصطناعي»: max_pages = أقصى صفحات (24 منافسة لكل صفحة) تُقرأ في الفحص الواحد. النتيجة تُحفظ cache_minutes دقيقة، وتفاصيل كل منافسة details_max_age_hours ساعة. default_publish_date_id 4 = منذ شهر. min_gap_seconds = أقل فاصل بين طلبات الفحص (اعتماد ردّت 429 على طلبات متتابعة أسرع). بعد 403/429 ننتظر block_cooldown_seconds مرة واحدة ثم نتوقف.",
     "max_pages": 60,
     "cache_minutes": 30,
     "details_max_age_hours": 24,
     "min_gap_seconds": 6,
     "block_cooldown_seconds": 120,
-    "default_publish_date_id": 3
+    "default_publish_date_id": 4
   },
 
   "export": {

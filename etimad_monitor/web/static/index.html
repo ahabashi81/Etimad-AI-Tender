@@ -648,7 +648,7 @@ async function loadPurpose(id, quiet = false) {
 }
 
 const opts = (list) => list.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
-const DEFAULT_PUBLISH = "3";  // منذ أسبوع
+const DEFAULT_PUBLISH = "4";  // منذ شهر
 async function loadLookups(refresh = false) {
   $("l-lookups-status").innerHTML = '<span class="spinner"></span> تحميل قوائم الجهات والأنشطة من اعتماد...';
   try {
@@ -685,7 +685,7 @@ function liveFilters() {
 function periodText() {
   const v = lookups ? $("l-publish").value : DEFAULT_PUBLISH;
   const o = lookups && lookups.publish_dates.find(x => x.value === v);
-  return o ? o.label : "منذ أسبوع";
+  return o ? o.label : "منذ شهر";
 }
 const showMsg = (html) => { $("l-msg").innerHTML = html; };
 
