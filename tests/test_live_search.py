@@ -163,3 +163,75 @@ def test_external_platform_results_without_the_search_text_are_hidden():
     kept, hidden = drop_unrelated_external(tenders, "ذكاء اصطناعي")
     assert [t.tender_id for t in kept] == ["2", "3"] and hidden == 1  # non-UGRP results are Etimad's own matches
     assert drop_unrelated_external(tenders, "")[1] == 0
+
+
+DETAILS_HTML = """<ul><li><div class="row"><div class="col-4 etd-item-title">
+   اسم المنافسة
+</div>
+<div class="col-8 etd-item-info"><span>تطوير منصة الذكاء الاصطناعي للمرحلة الأولى كاملة</span></div></div></li>
+<li><div class="row"><div class="col-4 etd-item-title">
+   الغرض من المنافسة
+</div>
+<div class="col-8 etd-item-info">
+  <span id="subPurposSapn" style="display:block">تسعى الوزارة<i class="readMore"> ...عرض المزيد...</i></span>
+  <span id="purposeSpan" hidden="hidden" style="display:block">تسعى الوزارة إلى بناء منصة ذكاء اصطناعي متعددة الوكلاء (Agentic AI Platform)<i class="readLess"> ...عرض الأقل...</i></span>
+</div></div></li></ul>"""
+
+
+def test_parse_visitor_summary_reads_full_purpose():
+    from etimad_monitor.parser import parse_visitor_summary
+
+    out = parse_visitor_summary(DETAILS_HTML)
+    assert out == {"name": "تطوير منصة الذكاء الاصطناعي للمرحلة الأولى كاملة",
+                   "purpose": "تسعى الوزارة إلى بناء منصة ذكاء اصطناعي متعددة الوكلاء (Agentic AI Platform)"}
+    assert parse_visitor_summary("<html><form>تسجيل الدخول</form></html>") is None
+    # the real page sends Arabic as &#x...; references and single quotes on the «عرض المزيد/الأقل» toggles
+    encoded = "".join(f"&#x{ord(c):X};" if ord(c) > 0x600 else c for c in DETAILS_HTML)
+    encoded = encoded.replace('class="readMore"', "class='readMore'").replace('class="readLess"', "class='readLess'")
+    assert parse_visitor_summary(encoded) == out
+
+
+def test_web_summary_on_demand_and_stored_for_saved(tmp_path):
+    cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
+        "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
+                  "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
+        "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
+    })
+    (tmp_path / "config").mkdir()
+    cfg_path = tmp_path / "config" / "settings.json"
+    cfg_path.write_text(json.dumps(cfg, ensure_ascii=False), encoding="utf-8")
+    routes = _routes()
+    detail_calls = []
+
+    def detail(params):
+        detail_calls.append(params["STenderId"])
+        return html_response(BASE + VDETAIL, DETAILS_HTML)
+
+    routes[VDETAIL] = detail
+    holder = {}
+
+    def live_runner(fn):
+        if "client" not in holder:
+            from etimad_monitor.config import load_settings
+            holder["client"], _ = make_client(load_settings(str(cfg_path)), routes)
+        return fn(holder["client"])
+
+    client = TestClient(create_app(str(cfg_path), live_runner=live_runner))
+    assert client.get("/api/live/summary/1001").status_code == 404  # not searched yet
+    items = client.post("/api/live/search", json={"filters": {}}).json()["items"]
+    local = next(i for i in items if not i["is_ugr"])
+    assert local["purpose"] is None
+
+    r = client.get(f"/api/live/summary/{local['tender_id']}").json()
+    assert r["available"] and "Agentic AI Platform" in r["purpose"] and "عرض الأقل" not in r["purpose"]
+    client.get(f"/api/live/summary/{local['tender_id']}")
+    assert len(detail_calls) == 1  # cached
+
+    # saving with details stores the purpose; the saved list and later searches return it
+    client.post("/api/live/save", json={"tender_ids": [local["tender_id"]], "fetch_details": True})
+    saved = client.get("/api/browse", params={"saved_only": True, "open_only": False}).json()["items"]
+    assert saved[0]["purpose"].startswith("تسعى الوزارة") and saved[0]["full_name"].endswith("كاملة")
+    again = client.post("/api/live/search", json={"filters": {}}).json()["items"]
+    assert next(i for i in again if i["tender_id"] == local["tender_id"])["purpose"]
+    # the saved list can be searched by purpose text
+    assert client.get("/api/browse", params={"saved_only": True, "open_only": False, "q": "Agentic"}).json()["total"] == 1

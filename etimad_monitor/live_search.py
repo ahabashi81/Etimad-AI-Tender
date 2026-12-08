@@ -171,6 +171,7 @@ class LiveSearch:
         self.lookups_path = lookups_path or (settings.path("db_path").parent / "lookups.json")
         self._now = now
         self._cache: "OrderedDict[str, Tender]" = OrderedDict()
+        self._summaries: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
         self._lock = threading.Lock()
 
     # ---------------------------------------------------------------- search
@@ -200,6 +201,39 @@ class LiveSearch:
     def cached(self, tender_id: str) -> Tender | None:
         with self._lock:
             return self._cache.get(str(tender_id))
+
+    # --------------------------------------------------------------- summary
+    def summary(self, tender: Tender) -> dict[str, Any]:
+        """Full name and «الغرض من المنافسة» of one tender, read from its public details page (cached)."""
+        from etimad_monitor.http import SessionExpiredError
+        from etimad_monitor.parser import parse_visitor_summary
+
+        out: dict[str, Any] = {"tender_id": tender.tender_id, "available": False, "name": None, "purpose": None,
+                               "reason": None}
+        if tender.is_ugr or not tender.tender_id_string:
+            out["reason"] = "هذه المنافسة على منصة خارجية، وتفاصيلها غير متاحة للزوار"
+            return out
+        with self._lock:
+            hit = self._summaries.get(tender.tender_id)
+        if hit is not None:
+            return dict(hit)
+
+        def work(client: EtimadClient):
+            try:
+                return client.fetch_component("visitor_page", tender).text
+            except SessionExpiredError:
+                return None
+
+        parsed = parse_visitor_summary(self.run(work))
+        if parsed is None:
+            out["reason"] = "صفحة التفاصيل تطلب تسجيل الدخول لهذه المنافسة"
+            return out
+        out.update(available=True, name=parsed.get("name"), purpose=parsed.get("purpose"))
+        with self._lock:
+            self._summaries[tender.tender_id] = dict(out)
+            while len(self._summaries) > self.CACHE_SIZE:
+                self._summaries.popitem(last=False)
+        return out
 
     # --------------------------------------------------------------- lookups
     def lookups(self, refresh: bool = False) -> dict[str, Any]:
@@ -276,7 +310,7 @@ class LiveSearch:
                                                        "tender_name": t.tender_name})
 
         if fetch_details and picked:
-            from etimad_monitor.parser import html_to_text
+            from etimad_monitor.parser import html_to_text, parse_visitor_summary
 
             max_details = int(self.settings.limit("max_detail_requests_per_run", 30))
             todo = []
@@ -310,6 +344,9 @@ class LiveSearch:
                 t.detail_text["visitor_page"] = text
                 db.save_detail(t, "visitor_page", resp.status, resp.text, text)
                 db.mark_details_fetched(t.tender_id)
+                summary = parse_visitor_summary(resp.text)
+                if summary:
+                    db.set_summary(t.tender_id, summary.get("name"), summary.get("purpose"))
                 match = keyword_filter.match_tender(t)  # re-score with the details text
                 db.set_selection(t, match=match, match_stage="details", selected_by="manual",
                                  needs_manual_review=t.is_ugr)

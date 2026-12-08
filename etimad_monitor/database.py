@@ -122,7 +122,8 @@ class Database:
     # Columns added after the first release; ALTER existing databases in place.
     _ADDED_COLUMNS = {
         "tenders": {"tender_type": "TEXT", "booklet_price": "TEXT", "last_enquiries_date": "TEXT",
-                    "selected_query": "TEXT", "saved_at": "TEXT"},
+                    "selected_query": "TEXT", "saved_at": "TEXT",
+                    "full_name": "TEXT", "purpose": "TEXT"},
     }
 
     def _migrate(self) -> None:
@@ -226,6 +227,12 @@ class Database:
         self.conn.execute("UPDATE tenders SET details_fetched_at = ? WHERE tender_id = ?", (utcnow(), tender_id))
         self.conn.commit()
 
+    def set_summary(self, tender_id: str, name: str | None, purpose: str | None) -> None:
+        """Full name and «الغرض من المنافسة» from the public details page."""
+        self.conn.execute("UPDATE tenders SET full_name = COALESCE(?, full_name), purpose = COALESCE(?, purpose) "
+                          "WHERE tender_id = ?", (name or None, purpose or None, tender_id))
+        self.conn.commit()
+
     # ----------------------------------------------------------------- saved
     def mark_saved(self, tender_ids: Iterable[str]) -> None:
         """Tenders the user picked from a live Etimad search (shown under «المحفوظة»)."""
@@ -306,8 +313,9 @@ class Database:
             norm = "%" + _escape_like(normalize_text(q)) + "%"
             raw = "%" + _escape_like(q.strip()) + "%"
             clauses.append("(tender_name_norm LIKE ? ESCAPE '\\' OR agency LIKE ? ESCAPE '\\' "
-                           "OR reference_number LIKE ? ESCAPE '\\' OR activity LIKE ? ESCAPE '\\')")
-            args += [norm, raw, raw, raw]
+                           "OR reference_number LIKE ? ESCAPE '\\' OR activity LIKE ? ESCAPE '\\' "
+                           "OR full_name LIKE ? ESCAPE '\\' OR purpose LIKE ? ESCAPE '\\')")
+            args += [norm, raw, raw, raw, raw, raw]
         for col, value in (("agency", agency), ("activity", activity), ("tender_type", tender_type)):
             if value:
                 clauses.append(f"{col} = ?")

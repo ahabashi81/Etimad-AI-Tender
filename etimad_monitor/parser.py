@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Iterable
 from urllib.parse import urljoin
@@ -262,3 +263,34 @@ def parse_attachments_html(html: str, base_url: str) -> list[AttachmentLink]:
         name = label.strip() or absolute.rstrip("/").rsplit("/", 1)[-1].split("?")[0] or "attachment"
         links.append(AttachmentLink(name=name, url=absolute))
     return links
+
+
+# ------------------------------------------------------- public details page
+_ITEM_RE = r"""etd-item-title["'][^>]*>\s*{label}\s*</div>\s*<div[^>]*etd-item-info[^>]*>(.*?)</div>"""
+_PURPOSE_FULL_RE = re.compile(r"""<span[^>]*id=["']purposeSpan["'][^>]*>(.*?)</span>""", re.S)
+_READ_TOGGLE_RE = re.compile(r"""<i[^>]*class=["']read(?:More|Less)["'][^>]*>.*?</i>""", re.S)
+
+
+def _one_line(html: str) -> str:
+    return re.sub(r"\s+", " ", html_to_text(_READ_TOGGLE_RE.sub("", html))).strip()
+
+
+def parse_visitor_summary(html: str | None) -> dict[str, str] | None:
+    """Full tender name and «الغرض من المنافسة» from DetailsForVisitor (verified markup).
+
+    The page shows a short purpose plus a hidden full one (``#purposeSpan``) behind «عرض المزيد».
+    Returns None when the page is not a details page (for example the login page).
+    """
+    if not html or "etd-item-title" not in html:
+        return None
+    html = unescape(html)  # Etimad sends Arabic text as numeric character references
+    out: dict[str, str] = {}
+    name = re.search(_ITEM_RE.format(label="اسم المنافسة"), html, re.S)
+    if name:
+        out["name"] = _one_line(name.group(1))
+    full = _PURPOSE_FULL_RE.search(html)
+    if not full:
+        full = re.search(_ITEM_RE.format(label="الغرض من المنافسة"), html, re.S)
+    if full:
+        out["purpose"] = _one_line(full.group(1))
+    return out if out else None

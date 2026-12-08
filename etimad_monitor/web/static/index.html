@@ -78,6 +78,10 @@
   .tcard .meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12.5px; }
   .tcard .meta span:nth-child(odd) { color: var(--muted); }
   .tcard .top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .tcard .name { white-space: normal; overflow-wrap: anywhere; }
+  .tcard .purpose { font-size: 13px; line-height: 1.7; background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
+  .tcard .purpose b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+  .tcard .purpose.na { color: var(--muted); font-size: 12px; }
   .tcard .actions { display: flex; gap: 8px; margin-top: 4px; }
   .tcard .actions a, .tcard .actions button { font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; text-decoration: none; color: var(--text); cursor: pointer; }
   .tcard .actions a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
@@ -135,6 +139,7 @@
         <label class="pick" title="يخفي النتائج التي لا تحتوي إحدى كلماتك المفتاحية ككلمة كاملة في الاسم أو الجهة أو النشاط"><input type="checkbox" id="l-onlymatched"> المطابقة لكلماتي فقط</label>
         <label class="pick"><input type="checkbox" id="l-all"> تحديد الصفحة</label>
         <label class="pick"><input type="checkbox" id="l-details"> مع صفحة التفاصيل</label>
+        <button id="l-purpose-all" title="يجلب «الغرض من المنافسة» لكل نتيجة ظاهرة في هذه الصفحة (طلب واحد لكل منافسة، بتمهّل)">عرض الغرض للكل</button>
         <button class="primary" id="l-save" disabled>حفظ المحدد (0)</button>
       </div>
       <div id="l-msg"></div>
@@ -441,15 +446,20 @@ async function loadFacets() {
     sel.value = cur;
   }
 }
+let lastBrowse = null;
 async function loadBrowse() {
-  const r = await (await api("/api/browse?" + browseQuery())).json();
+  lastBrowse = await (await api("/api/browse?" + browseQuery())).json();
+  renderBrowse(lastBrowse);
+}
+function renderBrowse(r) {
   $("b-count").textContent = `${r.total.toLocaleString("en-US")} منافسة محفوظة`;
   $("b-cards").innerHTML = r.items.length ? r.items.map(t => {
     const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k.term)}</span>`).join("");
     const link = t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : "";
     return `<article class="tcard">
       <div class="top">${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">مطابقة</span>' : ""}</div>
-      ${t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${esc(t.tender_name || t.tender_id)}</a>` : `<span class="name">${esc(t.tender_name || t.tender_id)}</span>`}
+      ${nameHtml(t)}
+      ${purposeHtml(t)}
       <div class="meta">
         <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
         <span>النشاط</span><span>${esc(t.activity || "—")}</span>
@@ -460,7 +470,7 @@ async function loadBrowse() {
         <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
       </div>
       ${kws ? `<div>${kws}</div>` : ""}
-      <div class="actions">${link}<button onclick="openTender('${esc(t.tender_id)}')">التفاصيل</button>
+      <div class="actions">${link}${purposeButton(t)}<button onclick="openTender('${esc(t.tender_id)}')">التفاصيل</button>
         <button onclick="unsave('${esc(t.tender_id)}')">إزالة من المحفوظة</button></div>
     </article>`;
   }).join("") : `<div class="card empty" style="grid-column:1/-1">لا توجد منافسات محفوظة بهذه الفلاتر. ابحث في «بحث في اعتماد» واحفظ ما يهمك.</div>`;
@@ -496,6 +506,44 @@ document.querySelectorAll("nav.views button").forEach(b => b.onclick = () => {
 // ------------------------------------------------------------- live search
 let lPage = 1, lTotalPages = 0, liveItems = [], lookups = null, agencyByLabel = new Map(), lBusy = false;
 const picked = new Map();  // tender_id -> name (kept across result pages)
+const summaries = new Map();  // tender_id -> {available, name, purpose, reason} or "loading"
+function fullName(t) {
+  const s = summaries.get(t.tender_id);
+  return (s && s.name) || t.full_name || t.tender_name || t.tender_id;
+}
+function nameHtml(t) {
+  const n = esc(fullName(t));
+  const cut = t.is_ugr && !t.full_name ? ' <span class="small muted" title="اعتماد يرسل اسم منافسات المنصات الخارجية مختصرًا">(الاسم مختصر من المصدر)</span>' : "";
+  return (t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${n}</a>` : `<span class="name">${n}</span>`) + cut;
+}
+function purposeHtml(t) {
+  const s = summaries.get(t.tender_id);
+  const text = (s && s.purpose) || t.purpose;
+  if (text) return `<div class="purpose"><b>الغرض من المنافسة</b>${esc(text)}</div>`;
+  if (s === "loading") return `<div class="purpose na">جارٍ جلب الغرض من المنافسة…</div>`;
+  if (s && !s.available) return `<div class="purpose na">${esc(s.reason || "الغرض غير متاح")}</div>`;
+  if (s && s.available) return `<div class="purpose na">لا يوجد «الغرض من المنافسة» في صفحة التفاصيل</div>`;
+  if (t.is_ugr) return `<div class="purpose na">الغرض غير متاح للزوار (منصة خارجية)</div>`;
+  return "";
+}
+function purposeButton(t) {
+  return (t.purpose || summaries.has(t.tender_id) || t.is_ugr) ? "" : `<button onclick="loadPurpose('${esc(t.tender_id)}')">عرض الغرض من المنافسة</button>`;
+}
+function rerenderCards() { renderLive(); if (lastBrowse) renderBrowse(lastBrowse); }
+async function loadPurpose(id, quiet = false) {
+  if (summaries.has(id) && summaries.get(id) !== "loading") return;
+  summaries.set(id, "loading"); rerenderCards();
+  try {
+    summaries.set(id, await (await api("/api/live/summary/" + encodeURIComponent(id))).json());
+  } catch (e) {
+    summaries.delete(id);
+    if (!quiet) alert(e.message);
+    rerenderCards();
+    return false;
+  }
+  rerenderCards();
+  return true;
+}
 const opts = (list) => list.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
 async function loadLookups(refresh = false) {
   $("l-lookups-status").innerHTML = '<span class="spinner"></span> تحميل قوائم الجهات والأنشطة من اعتماد...';
@@ -557,7 +605,8 @@ function renderLive() {
       <div class="top">
         ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
         ${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">تطابق كلماتي</span>' : ""}${t.in_description ? '<span class="chip ok" title="اعتماد وجد كلمة البحث في «الغرض من المنافسة»">الكلمة في وصف المنافسة</span>' : ""}${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}</div>
-      ${t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${esc(t.tender_name || t.tender_id)}</a>` : `<span class="name">${esc(t.tender_name || t.tender_id)}</span>`}
+      ${nameHtml(t)}
+      ${purposeHtml(t)}
       <div class="meta">
         <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
         <span>النشاط</span><span>${esc(t.activity || "—")}</span>
@@ -567,7 +616,7 @@ function renderLive() {
         <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
       </div>
       ${kws ? `<div>${kws}</div>` : ""}
-      <div class="actions">${t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}</div>
+      <div class="actions">${t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}${purposeButton(t)}</div>
     </article>`;
   }).join("") : ($("l-count").textContent.includes("نتيجة") ? `<div class="card empty" style="grid-column:1/-1">لا توجد نتائج مطابقة في هذه الصفحة.${lTotalPages > lPage ? " جرّب الصفحة التالية." : ""}</div>` : "");
   $("l-pager").innerHTML = lTotalPages > 1 ? `<button ${lPage <= 1 ? "disabled" : ""} onclick="lGo(${lPage - 1})">السابق</button>
@@ -585,6 +634,18 @@ function togglePick(id, on) {
 }
 function lGo(p) { liveSearch(p); window.scrollTo({top: 0, behavior: "smooth"}); }
 $("l-go").onclick = () => liveSearch(1);
+$("l-purpose-all").onclick = async () => {
+  const btn = $("l-purpose-all");
+  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description || t.saved) : liveItems;
+  const todo = shownNow.filter(t => !t.is_ugr && !t.purpose && !summaries.has(t.tender_id));
+  btn.disabled = true;
+  try {
+    for (let i = 0; i < todo.length; i++) {
+      btn.textContent = `جارٍ الجلب ${i + 1}/${todo.length}…`;
+      if (await loadPurpose(todo[i].tender_id, true) === false) { alert("توقف الجلب بسبب خطأ من اعتماد. حاول لاحقًا."); break; }
+    }
+  } finally { btn.disabled = false; btn.textContent = "عرض الغرض للكل"; }
+};
 $("l-onlymatched").onchange = () => { localStorage.setItem("onlyMatched", $("l-onlymatched").checked ? "1" : ""); renderLive(); };
 $("l-onlymatched").checked = localStorage.getItem("onlyMatched") === "1";
 ["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") liveSearch(1); });

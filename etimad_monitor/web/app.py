@@ -278,6 +278,10 @@ def create_app(
         d = db()
         try:
             saved = d.saved_ids(t.tender_id for t in res["tenders"])
+            ids = [t.tender_id for t in res["tenders"]]
+            known = {r["tender_id"]: r for r in d.conn.execute(
+                f"SELECT tender_id, full_name, purpose FROM tenders WHERE purpose IS NOT NULL AND tender_id IN "
+                f"({','.join('?' * len(ids))})", ids)} if ids else {}
         finally:
             d.close()
         from etimad_monitor.normalize import normalize_text
@@ -301,6 +305,8 @@ def create_app(
                 "etimad_url": _tender_page_url(settings.base_url, {"tender_id_string": t.tender_id_string}),
                 "saved": t.tender_id in saved, "matched": match.matched, "matched_keywords": match.terms,
                 "in_description": in_description,
+                "full_name": known[t.tender_id]["full_name"] if t.tender_id in known else None,
+                "purpose": known[t.tender_id]["purpose"] if t.tender_id in known else None,
             })
         return {"total": res["total"], "page": res["page"], "page_size": res["page_size"],
                 "pages": res["pages"], "hidden_external": res.get("hidden_external", 0), "items": items}
@@ -316,6 +322,37 @@ def create_app(
         finally:
             d.close()
         return asdict(result)
+
+    @app.get("/api/live/summary/{tender_id}")
+    def live_summary(tender_id: str):
+        """Full name and «الغرض من المنافسة», fetched on demand (one details request per tender, cached)."""
+        from etimad_monitor.models import Tender
+
+        d = db()
+        try:
+            row = d.get_tender(tender_id)
+        finally:
+            d.close()
+        if row is not None and row["purpose"]:
+            return {"tender_id": tender_id, "available": True, "name": row["full_name"] or row["tender_name"],
+                    "purpose": row["purpose"], "reason": None}
+        tender = live.cached(tender_id)
+        if tender is None and row is not None:
+            tender = Tender(tender_id, tender_id_string=row["tender_id_string"], tender_name=row["tender_name"],
+                            is_ugr=bool(row["is_ugr"]))
+        if tender is None:
+            raise HTTPException(404, "ابحث عن المنافسة أولًا")
+        try:
+            out = live.summary(tender)
+        except Exception as exc:  # noqa: BLE001
+            raise _live_error(exc)
+        if out["available"] and row is not None:
+            d = db()
+            try:
+                d.set_summary(tender_id, out["name"], out["purpose"])
+            finally:
+                d.close()
+        return out
 
     @app.delete("/api/saved/{tender_id}")
     def unsave(tender_id: str):
