@@ -549,14 +549,14 @@ async function liveSearch(page = 1) {
   renderLive();
 }
 function renderLive() {
-  const shown = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.saved) : liveItems;
+  const shown = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description || t.saved) : liveItems;
   $("l-cards").innerHTML = shown.length ? shown.map(t => {
     const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k)}</span>`).join("");
     const isPicked = picked.has(t.tender_id);
     return `<article class="tcard ${isPicked ? "picked" : ""}">
       <div class="top">
         ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
-        ${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">تطابق كلماتي</span>' : ""}${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}</div>
+        ${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">تطابق كلماتي</span>' : ""}${t.in_description ? '<span class="chip ok" title="اعتماد وجد كلمة البحث في «الغرض من المنافسة»">الكلمة في وصف المنافسة</span>' : ""}${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}</div>
       ${t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${esc(t.tender_name || t.tender_id)}</a>` : `<span class="name">${esc(t.tender_name || t.tender_id)}</span>`}
       <div class="meta">
         <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
@@ -589,7 +589,7 @@ $("l-onlymatched").onchange = () => { localStorage.setItem("onlyMatched", $("l-o
 $("l-onlymatched").checked = localStorage.getItem("onlyMatched") === "1";
 ["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") liveSearch(1); });
 $("l-all").onchange = () => {
-  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched) : liveItems;
+  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description) : liveItems;
   for (const t of shownNow) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, t.tender_name); else picked.delete(t.tender_id); }
   renderLive();
 };

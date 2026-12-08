@@ -280,9 +280,17 @@ def create_app(
             saved = d.saved_ids(t.tender_id for t in res["tenders"])
         finally:
             d.close()
+        from etimad_monitor.normalize import normalize_text
+
+        words = normalize_text(str(req.filters.get("q") or "")).split()
+        # Etimad also searches the tender purpose («الغرض من المنافسة»), which the listing does not return.
+        # A non-external result for a search of real words (4+ letters each) is a genuine text match there.
+        trust_etimad = bool(words) and all(len(w) >= 4 for w in words)
         items = []
         for t in res["tenders"]:
             match = kf.match_tender(t)
+            visible = normalize_text(" ".join(t.searchable_fields().values()))
+            in_description = trust_etimad and not t.is_ugr and not all(w in visible for w in words)
             items.append({
                 "tender_id": t.tender_id, "tender_id_string": t.tender_id_string, "tender_name": t.tender_name,
                 "reference_number": t.reference_number, "agency": t.agency, "branch_name": t.branch_name,
@@ -292,6 +300,7 @@ def create_app(
                 "remaining_days": t.raw.get("remainingDays"),
                 "etimad_url": _tender_page_url(settings.base_url, {"tender_id_string": t.tender_id_string}),
                 "saved": t.tender_id in saved, "matched": match.matched, "matched_keywords": match.terms,
+                "in_description": in_description,
             })
         return {"total": res["total"], "page": res["page"], "page_size": res["page_size"],
                 "pages": res["pages"], "hidden_external": res.get("hidden_external", 0), "items": items}

@@ -137,6 +137,8 @@ def test_web_live_search_and_save(tmp_path):
     assert body["total"] == 30 and not any(i["saved"] for i in body["items"])
     first = body["items"][0]
     assert first["etimad_url"].startswith(BASE + VDETAIL)
+    # «ذكاء» (4 letters) is trusted as an Etimad description match when not visible in the card
+    assert any(i["in_description"] for i in body["items"]) and not any(i["matched"] and i["in_description"] and "ذكاء" in (i["tender_name"] or "") for i in body["items"])
     assert client.post("/api/live/search", json={"filters": {"agency_code": "x"}}).status_code == 400
 
     r = client.post("/api/live/save", json={"tender_ids": [first["tender_id"]], "fetch_details": False})
