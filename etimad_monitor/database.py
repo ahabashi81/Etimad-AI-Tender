@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -133,6 +133,9 @@ class Database:
                 if col not in existing:
                     self.conn.execute(f"ALTER TABLE {table} ADD COLUMN {col} {ctype}")
         self.conn.execute("CREATE INDEX IF NOT EXISTS idx_tenders_deadline ON tenders(last_offer_date)")
+        # Parsed public details page (purpose, guarantees...) cached per tender, also for unsaved tenders.
+        self.conn.execute("""CREATE TABLE IF NOT EXISTS visitor_details (
+            tender_id TEXT PRIMARY KEY, data TEXT NOT NULL, fetched_at TEXT NOT NULL)""")
 
     def close(self) -> None:
         self.conn.close()
@@ -231,6 +234,31 @@ class Database:
         """Full name and «الغرض من المنافسة» from the public details page."""
         self.conn.execute("UPDATE tenders SET full_name = COALESCE(?, full_name), purpose = COALESCE(?, purpose) "
                           "WHERE tender_id = ?", (name or None, purpose or None, tender_id))
+        self.conn.commit()
+
+    def get_visitor_details(self, tender_ids: Iterable[str], max_age_hours: float = 24) -> dict[str, dict[str, Any]]:
+        ids = list(dict.fromkeys(str(t) for t in tender_ids))
+        if not ids:
+            return {}
+        cutoff = (datetime.now(timezone.utc) - timedelta(hours=max_age_hours)).isoformat()
+        out = {}
+        for i in range(0, len(ids), 500):
+            chunk = ids[i:i + 500]
+            rows = self.conn.execute(
+                f"SELECT tender_id, data FROM visitor_details WHERE fetched_at >= ? AND tender_id IN "
+                f"({','.join('?' * len(chunk))})", [cutoff, *chunk])
+            for r in rows:
+                try:
+                    out[r["tender_id"]] = json.loads(r["data"])
+                except ValueError:
+                    pass
+        return out
+
+    def put_visitor_details(self, tender_id: str, data: dict[str, Any]) -> None:
+        self.conn.execute(
+            "INSERT INTO visitor_details (tender_id, data, fetched_at) VALUES (?, ?, ?) "
+            "ON CONFLICT(tender_id) DO UPDATE SET data = excluded.data, fetched_at = excluded.fetched_at",
+            (str(tender_id), json.dumps(data, ensure_ascii=False), datetime.now(timezone.utc).isoformat()))
         self.conn.commit()
 
     # ----------------------------------------------------------------- saved

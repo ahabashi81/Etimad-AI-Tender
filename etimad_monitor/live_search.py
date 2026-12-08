@@ -204,8 +204,8 @@ class LiveSearch:
 
     # --------------------------------------------------------------- summary
     def summary(self, tender: Tender) -> dict[str, Any]:
-        """Full name and «الغرض من المنافسة» of one tender, read from its public details page (cached)."""
-        from etimad_monitor.http import SessionExpiredError
+        """Public details of one tender (full name, «الغرض من المنافسة», guarantees...), cached in memory."""
+        from etimad_monitor.http import SessionExpiredError, UnexpectedResponseError
         from etimad_monitor.parser import parse_visitor_summary
 
         out: dict[str, Any] = {"tender_id": tender.tender_id, "available": False, "name": None, "purpose": None,
@@ -223,12 +223,19 @@ class LiveSearch:
                 return client.fetch_component("visitor_page", tender).text
             except SessionExpiredError:
                 return None
+            except UnexpectedResponseError as exc:
+                if "redirect" in str(exc):  # seen: 302 to /Tender/Index for some new tenders
+                    return ""
+                raise
 
-        parsed = parse_visitor_summary(self.run(work))
+        html = self.run(work)
+        parsed = parse_visitor_summary(html)
         if parsed is None:
-            out["reason"] = "صفحة التفاصيل تطلب تسجيل الدخول لهذه المنافسة"
+            out["reason"] = ("صفحة التفاصيل العامة غير متاحة لهذه المنافسة حاليًا" if html == ""
+                             else "صفحة التفاصيل تطلب تسجيل الدخول لهذه المنافسة")
             return out
-        out.update(available=True, name=parsed.get("name"), purpose=parsed.get("purpose"))
+        out.update(parsed)
+        out["available"] = True
         with self._lock:
             self._summaries[tender.tender_id] = dict(out)
             while len(self._summaries) > self.CACHE_SIZE:
@@ -314,8 +321,13 @@ class LiveSearch:
 
             max_details = int(self.settings.limit("max_detail_requests_per_run", 30))
             todo = []
+            have = db.get_visitor_details([t.tender_id for t in picked], 24)
             for t in picked:
-                if t.is_ugr or not t.tender_id_string:
+                if t.tender_id in have:  # already read for the tenders page; no second request
+                    db.set_summary(t.tender_id, have[t.tender_id].get("name"), have[t.tender_id].get("purpose"))
+                    db.mark_details_fetched(t.tender_id)
+                    result.details_fetched.append(t.tender_id)
+                elif t.is_ugr or not t.tender_id_string:
                     result.warnings.append(f"{t.tender_id}: لا توجد صفحة تفاصيل عامة لهذه المنافسة")
                 elif len(todo) >= max_details:
                     result.warnings.append(f"تم الوصول إلى حد طلبات التفاصيل ({max_details})")
@@ -347,6 +359,7 @@ class LiveSearch:
                 summary = parse_visitor_summary(resp.text)
                 if summary:
                     db.set_summary(t.tender_id, summary.get("name"), summary.get("purpose"))
+                    db.put_visitor_details(t.tender_id, {**summary, "tender_id": t.tender_id, "available": True})
                 match = keyword_filter.match_tender(t)  # re-score with the details text
                 db.set_selection(t, match=match, match_stage="details", selected_by="manual",
                                  needs_manual_review=t.is_ugr)

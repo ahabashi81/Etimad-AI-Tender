@@ -1,0 +1,427 @@
+{
+ "_note": "تصنيفات الذكاء الاصطناعي. كل كلمة تطابق ككلمة كاملة في اسم المنافسة أو «الغرض من المنافسة» (بدون اسم الجهة). search=true يعني أن البرنامج يبحث بها أيضًا في اعتماد مباشرة (طلب لكل كلمة) ليجد المنافسات التي تذكرها في الغرض فقط. exclude: إذا ظهر أحدها في النص نفسه تُتجاهل الكلمة.",
+ "categories": [
+  {
+   "id": "core",
+   "name": "الذكاء الاصطناعي العام",
+   "terms": [
+    {
+     "term": "ذكاء اصطناعي",
+     "search": true
+    },
+    {
+     "term": "ذكاء صناعي"
+    },
+    {
+     "term": "artificial intelligence",
+     "search": true
+    },
+    {
+     "term": "AI",
+     "exclude": [
+      "adobe illustrator"
+     ]
+    },
+    {
+     "term": "A.I"
+    },
+    {
+     "term": "ذكاء اصطناعي توليدي",
+     "search": true
+    },
+    {
+     "term": "الذكاء التوليدي"
+    },
+    {
+     "term": "generative AI"
+    },
+    {
+     "term": "GenAI"
+    },
+    {
+     "term": "agentic"
+    },
+    {
+     "term": "وكلاء ذكية"
+    },
+    {
+     "term": "وكيل ذكي"
+    },
+    {
+     "term": "AI agent"
+    },
+    {
+     "term": "نموذج لغوي"
+    },
+    {
+     "term": "نماذج لغوية",
+     "search": true
+    },
+    {
+     "term": "نماذج اللغة الكبيرة"
+    },
+    {
+     "term": "LLM"
+    },
+    {
+     "term": "large language model"
+    },
+    {
+     "term": "GPT"
+    },
+    {
+     "term": "foundation model"
+    }
+   ]
+  },
+  {
+   "id": "chat",
+   "name": "المحادثة والمساعدات الذكية",
+   "terms": [
+    {
+     "term": "روبوت محادثة",
+     "search": true
+    },
+    {
+     "term": "محادثة آلية"
+    },
+    {
+     "term": "نظام محادثة"
+    },
+    {
+     "term": "محادثة ذكية"
+    },
+    {
+     "term": "chatbot",
+     "search": true
+    },
+    {
+     "term": "chat bot"
+    },
+    {
+     "term": "مساعد ذكي"
+    },
+    {
+     "term": "مساعد افتراضي",
+     "search": true
+    },
+    {
+     "term": "virtual assistant"
+    },
+    {
+     "term": "الرد الآلي",
+     "search": true
+    },
+    {
+     "term": "رد آلي"
+    },
+    {
+     "term": "ردود آلية"
+    },
+    {
+     "term": "المجيب الآلي"
+    },
+    {
+     "term": "موظف افتراضي"
+    },
+    {
+     "term": "conversational AI"
+    },
+    {
+     "term": "voicebot"
+    },
+    {
+     "term": "callbot"
+    }
+   ]
+  },
+  {
+   "id": "language",
+   "name": "اللغة والكلام",
+   "terms": [
+    {
+     "term": "معالجة اللغات الطبيعية",
+     "search": true
+    },
+    {
+     "term": "معالجة اللغة الطبيعية"
+    },
+    {
+     "term": "NLP"
+    },
+    {
+     "term": "تحويل الكلام إلى نص",
+     "search": true
+    },
+    {
+     "term": "تحويل الصوت إلى نص"
+    },
+    {
+     "term": "التعرف على الكلام"
+    },
+    {
+     "term": "التعرف الصوتي"
+    },
+    {
+     "term": "STT"
+    },
+    {
+     "term": "speech to text"
+    },
+    {
+     "term": "ASR"
+    },
+    {
+     "term": "تحويل النص إلى كلام"
+    },
+    {
+     "term": "TTS"
+    },
+    {
+     "term": "text to speech"
+    },
+    {
+     "term": "الترجمة الآلية"
+    },
+    {
+     "term": "machine translation"
+    },
+    {
+     "term": "تحليل المشاعر"
+    },
+    {
+     "term": "sentiment analysis"
+    },
+    {
+     "term": "OCR"
+    },
+    {
+     "term": "التعرف الضوئي على الحروف"
+    }
+   ]
+  },
+  {
+   "id": "ml",
+   "name": "التعلم الآلي وعلم البيانات",
+   "terms": [
+    {
+     "term": "تعلم آلي",
+     "search": true
+    },
+    {
+     "term": "machine learning"
+    },
+    {
+     "term": "تعلم عميق"
+    },
+    {
+     "term": "deep learning"
+    },
+    {
+     "term": "شبكات عصبية"
+    },
+    {
+     "term": "neural network"
+    },
+    {
+     "term": "تحليلات تنبؤية",
+     "search": true
+    },
+    {
+     "term": "تحليل تنبؤي"
+    },
+    {
+     "term": "predictive analytics"
+    },
+    {
+     "term": "نمذجة تنبؤية"
+    },
+    {
+     "term": "علم البيانات"
+    },
+    {
+     "term": "data science"
+    },
+    {
+     "term": "تنقيب البيانات"
+    },
+    {
+     "term": "data mining"
+    },
+    {
+     "term": "بيانات ضخمة"
+    },
+    {
+     "term": "البيانات الضخمة"
+    },
+    {
+     "term": "big data"
+    },
+    {
+     "term": "MLOps"
+    },
+    {
+     "term": "ذكاء الأعمال"
+    },
+    {
+     "term": "business intelligence"
+    }
+   ]
+  },
+  {
+   "id": "knowledge",
+   "name": "الاسترجاع وإدارة المعرفة",
+   "terms": [
+    {
+     "term": "RAG"
+    },
+    {
+     "term": "retrieval augmented"
+    },
+    {
+     "term": "البحث الدلالي"
+    },
+    {
+     "term": "semantic search"
+    },
+    {
+     "term": "رسم بياني معرفي"
+    },
+    {
+     "term": "knowledge graph"
+    },
+    {
+     "term": "vector database"
+    },
+    {
+     "term": "embeddings"
+    },
+    {
+     "term": "قاعدة معرفة ذكية"
+    }
+   ]
+  },
+  {
+   "id": "vision",
+   "name": "الرؤية الحاسوبية",
+   "terms": [
+    {
+     "term": "رؤية حاسوبية",
+     "search": true
+    },
+    {
+     "term": "computer vision"
+    },
+    {
+     "term": "التعرف على الوجوه",
+     "search": true
+    },
+    {
+     "term": "التعرف على الوجه"
+    },
+    {
+     "term": "بصمة الوجه"
+    },
+    {
+     "term": "face recognition"
+    },
+    {
+     "term": "تحليل الفيديو",
+     "search": true
+    },
+    {
+     "term": "video analytics"
+    },
+    {
+     "term": "تحليلات الفيديو"
+    },
+    {
+     "term": "كاميرات ذكية"
+    },
+    {
+     "term": "تحليل الصور"
+    },
+    {
+     "term": "image recognition"
+    },
+    {
+     "term": "التعرف على اللوحات"
+    },
+    {
+     "term": "ANPR"
+    },
+    {
+     "term": "LPR"
+    }
+   ]
+  },
+  {
+   "id": "robotics",
+   "name": "الروبوتات والأتمتة الذكية",
+   "terms": [
+    {
+     "term": "روبوت",
+     "search": true
+    },
+    {
+     "term": "روبوتات"
+    },
+    {
+     "term": "robot"
+    },
+    {
+     "term": "robotics"
+    },
+    {
+     "term": "أتمتة العمليات الروبوتية"
+    },
+    {
+     "term": "RPA"
+    },
+    {
+     "term": "أتمتة ذكية"
+    },
+    {
+     "term": "intelligent automation"
+    },
+    {
+     "term": "hyperautomation"
+    }
+   ]
+  },
+  {
+   "id": "digital",
+   "name": "المنتجات والحلول الرقمية الذكية",
+   "terms": [
+    {
+     "term": "منتجات رقمية",
+     "search": true
+    },
+    {
+     "term": "منتج رقمي"
+    },
+    {
+     "term": "حلول ذكية"
+    },
+    {
+     "term": "منصة ذكية"
+    },
+    {
+     "term": "منصات ذكية"
+    },
+    {
+     "term": "نظام ذكي"
+    },
+    {
+     "term": "أنظمة ذكية"
+    },
+    {
+     "term": "التوأم الرقمي"
+    },
+    {
+     "term": "digital twin"
+    }
+   ]
+  }
+ ]
+}

@@ -106,6 +106,15 @@ class LiveSearchRequest(BaseModel):
     page_size: int = 24
 
 
+class AiScanRequest(BaseModel):
+    filters: dict[str, Any] = {}
+    refresh: bool = False
+
+
+class CrmRequest(BaseModel):
+    tender_ids: list[str]
+
+
 class SaveRequest(BaseModel):
     tender_ids: list[str]
     fetch_details: bool = False
@@ -167,6 +176,53 @@ def create_app(
 
     def db() -> Database:
         return Database(settings.path("db_path"))
+
+    from etimad_monitor.ai_scan import AiMatcher, AiScanner, Taxonomy, TaxonomyError
+    from etimad_monitor.config import DEFAULT_SETTINGS_PATH
+
+    cfg_dir = Path(config_path).parent if config_path else DEFAULT_SETTINGS_PATH.parent
+    default_tax = cfg_dir / "ai_taxonomy.json"
+    if not default_tax.exists():
+        default_tax = DEFAULT_SETTINGS_PATH.parent / "ai_taxonomy.json"
+    taxonomy = Taxonomy(default_tax, settings.path("db_path").parent / "ai_taxonomy.json")
+    scanner = AiScanner(live, taxonomy, db, settings)
+    app.state.scanner = scanner
+
+    def offer_date(t) -> Any:
+        return (t.raw or {}).get("offersOpeningDate")
+
+    def serialize(t, saved: set, known: dict, details: dict | None = None, ai_matches=None,
+                  kf: KeywordFilter | None = None, words: list | None = None) -> dict[str, Any]:
+        from etimad_monitor.normalize import normalize_text
+
+        trust_etimad = bool(words) and all(len(w) >= 4 for w in words)
+        visible = normalize_text(" ".join(t.searchable_fields().values()))
+        match = kf.match_tender(t) if kf else None
+        row = known.get(t.tender_id)
+        return {
+            "tender_id": t.tender_id, "tender_id_string": t.tender_id_string, "tender_name": t.tender_name,
+            "reference_number": t.reference_number, "agency": t.agency, "branch_name": t.branch_name,
+            "activity": t.activity, "tender_type": t.tender_type, "booklet_price": t.booklet_price,
+            "publish_date": t.publish_date, "last_offer_date": t.last_offer_date,
+            "last_enquiries_date": t.last_enquiries_date, "offers_opening_date": offer_date(t),
+            "is_ugr": t.is_ugr, "external_url": t.external_url,
+            "remaining_days": (t.raw or {}).get("remainingDays"),
+            "etimad_url": _tender_page_url(settings.base_url, {"tender_id_string": t.tender_id_string}),
+            "saved": t.tender_id in saved,
+            "matched": bool(match and match.matched), "matched_keywords": match.terms if match else [],
+            "in_description": trust_etimad and not t.is_ugr and not all(w in visible for w in words),
+            "full_name": (details or {}).get("name") or (row["full_name"] if row else None),
+            "purpose": (details or {}).get("purpose") or (row["purpose"] if row else None),
+            "details": details,
+            "ai_matches": ai_matches,
+        }
+
+    def known_rows(d: Database, ids: list[str]) -> dict:
+        if not ids:
+            return {}
+        return {r["tender_id"]: r for r in d.conn.execute(
+            f"SELECT tender_id, full_name, purpose FROM tenders WHERE purpose IS NOT NULL AND tender_id IN "
+            f"({','.join('?' * len(ids))})", ids)}
 
     # ---------------------------------------------------------------- pages
     @app.get("/", response_class=HTMLResponse)
@@ -275,39 +331,20 @@ def create_app(
         except Exception as exc:  # noqa: BLE001
             raise _live_error(exc)
         kf = KeywordFilter.from_config(load_keywords(keywords_path))
-        d = db()
-        try:
-            saved = d.saved_ids(t.tender_id for t in res["tenders"])
-            ids = [t.tender_id for t in res["tenders"]]
-            known = {r["tender_id"]: r for r in d.conn.execute(
-                f"SELECT tender_id, full_name, purpose FROM tenders WHERE purpose IS NOT NULL AND tender_id IN "
-                f"({','.join('?' * len(ids))})", ids)} if ids else {}
-        finally:
-            d.close()
         from etimad_monitor.normalize import normalize_text
 
-        words = normalize_text(str(req.filters.get("q") or "")).split()
         # Etimad also searches the tender purpose («الغرض من المنافسة»), which the listing does not return.
         # A non-external result for a search of real words (4+ letters each) is a genuine text match there.
-        trust_etimad = bool(words) and all(len(w) >= 4 for w in words)
-        items = []
-        for t in res["tenders"]:
-            match = kf.match_tender(t)
-            visible = normalize_text(" ".join(t.searchable_fields().values()))
-            in_description = trust_etimad and not t.is_ugr and not all(w in visible for w in words)
-            items.append({
-                "tender_id": t.tender_id, "tender_id_string": t.tender_id_string, "tender_name": t.tender_name,
-                "reference_number": t.reference_number, "agency": t.agency, "branch_name": t.branch_name,
-                "activity": t.activity, "tender_type": t.tender_type, "booklet_price": t.booklet_price,
-                "publish_date": t.publish_date, "last_offer_date": t.last_offer_date,
-                "last_enquiries_date": t.last_enquiries_date, "is_ugr": t.is_ugr, "external_url": t.external_url,
-                "remaining_days": t.raw.get("remainingDays"),
-                "etimad_url": _tender_page_url(settings.base_url, {"tender_id_string": t.tender_id_string}),
-                "saved": t.tender_id in saved, "matched": match.matched, "matched_keywords": match.terms,
-                "in_description": in_description,
-                "full_name": known[t.tender_id]["full_name"] if t.tender_id in known else None,
-                "purpose": known[t.tender_id]["purpose"] if t.tender_id in known else None,
-            })
+        words = normalize_text(str(req.filters.get("q") or "")).split()
+        ids = [t.tender_id for t in res["tenders"]]
+        d = db()
+        try:
+            saved = d.saved_ids(ids)
+            known = known_rows(d, ids)
+            cached = d.get_visitor_details(ids, scanner.details_max_age_hours)
+        finally:
+            d.close()
+        items = [serialize(t, saved, known, cached.get(t.tender_id), kf=kf, words=words) for t in res["tenders"]]
         return {"total": res["total"], "page": res["page"], "page_size": res["page_size"],
                 "pages": res["pages"], "hidden_external": res.get("hidden_external", 0), "items": items}
 
@@ -317,6 +354,8 @@ def create_app(
         d = db()
         try:
             result = live.save(d, kf, req.tender_ids, fetch_details=req.fetch_details)
+            for tid, det in d.get_visitor_details(result.saved, 24 * 365).items():
+                d.set_summary(tid, det.get("name"), det.get("purpose"))
         except Exception as exc:  # noqa: BLE001
             raise _live_error(exc)
         finally:
@@ -325,17 +364,17 @@ def create_app(
 
     @app.get("/api/live/summary/{tender_id}")
     def live_summary(tender_id: str):
-        """Full name and «الغرض من المنافسة», fetched on demand (one details request per tender, cached)."""
+        """Public details (full name, «الغرض من المنافسة», guarantees...), fetched on demand and cached."""
         from etimad_monitor.models import Tender
 
         d = db()
         try:
             row = d.get_tender(tender_id)
+            hit = d.get_visitor_details([tender_id], scanner.details_max_age_hours).get(tender_id)
         finally:
             d.close()
-        if row is not None and row["purpose"]:
-            return {"tender_id": tender_id, "available": True, "name": row["full_name"] or row["tender_name"],
-                    "purpose": row["purpose"], "reason": None}
+        if hit:
+            return hit
         tender = live.cached(tender_id)
         if tender is None and row is not None:
             tender = Tender(tender_id, tender_id_string=row["tender_id_string"], tender_name=row["tender_name"],
@@ -346,13 +385,93 @@ def create_app(
             out = live.summary(tender)
         except Exception as exc:  # noqa: BLE001
             raise _live_error(exc)
-        if out["available"] and row is not None:
+        if out["available"]:
             d = db()
             try:
-                d.set_summary(tender_id, out["name"], out["purpose"])
+                d.put_visitor_details(tender_id, out)
+                if row is not None:
+                    d.set_summary(tender_id, out.get("name"), out.get("purpose"))
             finally:
                 d.close()
         return out
+
+    # ------------------------------------------------------ AI tenders scan
+    def scan_payload(st: dict[str, Any], q: str | None = None) -> dict[str, Any]:
+        out = {k: v for k, v in st.items() if k not in ("results", "key")}
+        results = st.get("results")
+        if results is None:
+            return out
+        words = normalize_q(q)
+        ids = [r["tender"].tender_id for r in results]
+        d = db()
+        try:
+            saved = d.saved_ids(ids)
+            known = known_rows(d, ids)
+        finally:
+            d.close()
+        items = []
+        for r in results:
+            item = serialize(r["tender"], saved, known, r["details"], r["ai_matches"])
+            if words:
+                hay = normalize_q(" ".join(str(item.get(k) or "") for k in
+                                           ("tender_name", "full_name", "purpose", "agency", "reference_number")))
+                if not all(w in hay for w in words):
+                    continue
+            items.append(item)
+        out["items"] = items
+        out["count"] = len(items)
+        return out
+
+    def normalize_q(text: str | None) -> list[str]:
+        from etimad_monitor.normalize import normalize_text
+
+        return normalize_text(str(text or "")).split()
+
+    @app.post("/api/ai/scan")
+    def ai_scan_start(req: AiScanRequest):
+        from etimad_monitor.live_search import build_search_params
+
+        filters = {k: v for k, v in (req.filters or {}).items() if k != "q"}
+        try:
+            build_search_params(settings, filters, 1, 24)  # validate before starting the thread
+        except SearchInputError as exc:
+            raise HTTPException(400, str(exc))
+        return scan_payload(scanner.start(filters, refresh=req.refresh), (req.filters or {}).get("q"))
+
+    @app.get("/api/ai/scan")
+    def ai_scan_status(q: str | None = None):
+        return scan_payload(scanner.status(), q)
+
+    @app.get("/api/ai/taxonomy")
+    def ai_taxonomy():
+        data = taxonomy.load()
+        return {**data, "custom": taxonomy.is_custom()}
+
+    @app.put("/api/ai/taxonomy")
+    def ai_taxonomy_save(body: dict[str, Any]):
+        try:
+            data = taxonomy.save(body)
+        except TaxonomyError as exc:
+            raise HTTPException(400, str(exc))
+        return {**data, "custom": True}
+
+    @app.post("/api/ai/taxonomy/reset")
+    def ai_taxonomy_reset():
+        return {**taxonomy.reset(), "custom": False}
+
+    @app.post("/api/ai/taxonomy/check")
+    def ai_taxonomy_check(req: KeywordCheck):
+        return {"matches": AiMatcher(taxonomy.load()).match(req.text)}
+
+    # ----------------------------------------------------------------- CRM
+    @app.post("/api/crm/send")
+    def crm_send(req: CrmRequest):
+        """Placeholder: «إضافة إلى CRM» is not connected yet.
+
+        To connect it, replace the body below: look up each tender (live.cached(id) or db().get_tender(id),
+        plus db().get_visitor_details([id]) for purpose and guarantees) and send it to the CRM.
+        """
+        raise HTTPException(501, "زر «إضافة إلى CRM» غير مربوط بعد")
 
     @app.delete("/api/saved/{tender_id}")
     def unsave(tender_id: str):

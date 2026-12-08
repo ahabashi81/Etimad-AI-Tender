@@ -12,6 +12,7 @@
     --danger: #b3261e; --danger-soft: #fdecea; --info-soft: #e8f0fe;
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; font-family: "Segoe UI", Tahoma, system-ui, sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
   header { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 24px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 5; }
   header h1 { font-size: 18px; margin: 0; flex: 1; }
@@ -92,61 +93,152 @@
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .pager { display: flex; gap: 6px; justify-content: center; align-items: center; margin-top: 16px; }
+  /* ---- «المنافسات» page */
+  .page-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); padding-bottom: 10px; }
+  .page-title { margin: 0; font-size: 30px; color: var(--accent); font-weight: 700; }
+  .search-btn { color: var(--accent); border-color: var(--accent); }
+  .listtabs { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: 16px; }
+  .listtab { display: grid; gap: 4px; text-align: right; background: #e6f1ee; border: 2px solid transparent; border-radius: 10px; padding: 16px 20px; min-height: 110px; align-content: center; }
+  .listtab.active { border-color: var(--accent); background: #d5ebe5; }
+  .listtab .lt-title { font-weight: 700; color: var(--accent); font-size: 15px; }
+  .listtab .lt-count { font-size: 28px; font-weight: 700; color: var(--accent); text-align: center; }
+  .listtab .lt-sub { font-size: 12px; color: var(--muted); text-align: center; min-height: 16px; }
+  .search-panel .sp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; }
+  input.date { width: 100%; padding: 7px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
+  .crm-btn { border: 2px solid var(--accent); font-weight: 700; }
+  .tlist { display: grid; gap: 14px; }
+  .tc { background: var(--card); border: 1px solid #cfd6dd; border-radius: 8px; display: grid; grid-template-columns: 1fr 230px; }
+  .tc.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+  .tc-main { padding: 14px 18px; display: grid; gap: 8px; border-left: 1px solid var(--line); }
+  .tc-side { display: grid; place-items: center; align-content: center; gap: 6px; padding: 14px; }
+  .tc-top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+  .tc-top .grow { flex: 1; }
+  .tc-name { font-size: 17px; font-weight: 700; color: var(--accent); text-decoration: none; line-height: 1.6; overflow-wrap: anywhere; }
+  .tc-name:hover { text-decoration: underline; }
+  .tc-agency { font-size: 14px; }
+  .tc-info { display: grid; grid-template-columns: 1fr minmax(260px, 340px); gap: 12px; border-top: 1px solid var(--line); padding-top: 8px; }
+  .tc-kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 13.5px; align-content: start; }
+  .tc-kv > b { color: #1a5f9a; font-weight: 700; }
+  .tc-purpose { white-space: pre-wrap; line-height: 1.8; }
+  .tc-purpose-row { border-top: 1px solid var(--line); padding-top: 8px; }
+  .tc-guar { border-collapse: collapse; font-size: 13px; align-self: start; }
+  .tc-guar td { border-bottom: 1px solid var(--line); padding: 7px 8px; vertical-align: top; }
+  .tc-guar td:first-child { background: #e9ecef; width: 46%; }
+  .tc-dates { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; border-top: 1px solid var(--line); padding: 12px 18px; font-size: 13.5px; }
+  .tc-dates b { display: block; color: #1a5f9a; margin-bottom: 6px; font-size: 13px; }
+  .tc-dates .price { font-size: 24px; font-weight: 700; }
+  .tc-actions { grid-column: 1 / -1; display: flex; gap: 14px; justify-content: flex-start; padding: 10px 18px 14px; border-top: 1px solid var(--line); flex-wrap: wrap; }
+  .tc-actions a, .tc-actions button { font-size: 14px; padding: 8px 20px; border-radius: 10px; text-decoration: none; font-weight: 700; cursor: pointer; }
+  .tc-actions .open { background: var(--accent); color: #fff; border: 1px solid var(--accent); }
+  .tc-actions .crm, .tc-actions .save { background: #fff; color: var(--text); border: 3px solid var(--accent); }
+  .tc-actions .save:disabled { opacity: .6; }
+  .ring { position: relative; width: 140px; height: 140px; }
+  .ring svg { transform: rotate(-90deg); }
+  .ring .v { position: absolute; inset: 0; display: grid; place-items: center; font-size: 30px; font-weight: 600; }
+  .na { color: var(--muted); font-size: 12.5px; }
+  .aitags { display: flex; gap: 4px; flex-wrap: wrap; font-size: 12px; }
+  .progress { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 8px; }
+  .progress > div { height: 100%; background: var(--accent); transition: width .4s; }
+  @media (max-width: 900px) { .tc { grid-template-columns: 1fr; } .tc-info { grid-template-columns: 1fr; } .tc-dates { grid-template-columns: repeat(2, 1fr); } .listtabs { grid-template-columns: 1fr 1fr; } }
+  /* ---- taxonomy page */
+  .tx-cats { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 14px; }
+  .tx-cat h3 { margin: 0; font-size: 15px; flex: 1; }
+  .tx-cat .terms { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
+  .term { display: inline-flex; align-items: center; gap: 4px; background: var(--info-soft); border-radius: 999px; padding: 3px 4px 3px 10px; font-size: 13px; }
+  .term.search { background: var(--accent-soft); }
+  .term button { border: none; background: transparent; padding: 0 4px; font-size: 13px; line-height: 1; }
+  .term .ex { font-size: 11px; color: var(--muted); }
 </style>
 </head>
 <body>
 <header>
   <h1>مراقبة منافسات اعتماد · AI Tender Monitoring</h1>
   <nav class="views">
-    <button data-view="live" class="active">بحث في اعتماد</button>
+    <button data-view="live" class="active">المنافسات</button>
     <button data-view="browse">المحفوظة <span id="saved-count" class="small"></span></button>
+    <button data-view="taxonomy">تصنيفات الذكاء الاصطناعي</button>
     <button data-view="monitor">المراقبة والتشغيل</button>
   </nav>
   <span id="session-chip" class="chip warn">...</span>
 </header>
 
 <main id="view-live">
-  <div class="browse">
-    <aside class="card filters">
-      <h2 style="margin:0">البحث في منصة اعتماد</h2>
-      <div class="small muted">البحث يتم مباشرة في اعتماد ولا يُحفظ شيء. اختر ما يهمك من النتائج ثم اضغط «حفظ المحدد».</div>
+  <div class="page-head">
+    <h2 class="page-title">المنافسات</h2>
+    <button id="t-search-toggle" class="search-btn">&#128269; بحث</button>
+  </div>
+  <div class="listtabs">
+    <button class="listtab active" data-list="ai">
+      <span class="lt-title">&#10003; منافسات الذكاء الاصطناعي</span>
+      <span class="lt-count" id="count-ai"><span class="spinner"></span></span>
+      <span class="lt-sub" id="sub-ai"></span>
+    </button>
+    <button class="listtab" data-list="all">
+      <span class="lt-title">&#8776; جميع المنافسات النشطة</span>
+      <span class="lt-count" id="count-all"><span class="spinner"></span></span>
+      <span class="lt-sub" id="sub-all"></span>
+    </button>
+  </div>
+
+  <section class="card search-panel" id="t-filters" hidden>
+    <div class="sp-grid">
       <div><label>كلمات البحث (اسم المنافسة أو وصفها)</label><input type="text" id="l-q" placeholder="مثال: صيانة"></div>
-      <div class="row" style="gap:8px">
-        <div style="min-width:0"><label>رقم المنافسة</label><input type="text" id="l-number" dir="ltr"></div>
-        <div style="min-width:0"><label>الرقم المرجعي</label><input type="text" id="l-ref" dir="ltr"></div>
-      </div>
+      <div><label>رقم المنافسة</label><input type="text" id="l-number" dir="ltr"></div>
+      <div><label>الرقم المرجعي</label><input type="text" id="l-ref" dir="ltr"></div>
       <div><label>الجهة الحكومية</label><input type="text" id="l-agency" list="l-agencies" placeholder="اكتب جزءًا من اسم الجهة"><datalist id="l-agencies"></datalist></div>
       <div><label>النشاط الرئيسي</label><select id="l-activity"><option value="">الكل</option></select></div>
       <div><label>نوع المنافسة</label><select id="l-type"><option value="">الكل</option></select></div>
       <div><label>منطقة التنفيذ</label><select id="l-area"><option value="">الكل</option></select></div>
       <div><label>حالة المنافسة</label><select id="l-category"><option value="">الكل</option></select></div>
       <div><label>قيمة وثائق المنافسة</label><select id="l-booklet"><option value="">الكل</option></select></div>
-      <div><label>تاريخ النشر</label><select id="l-publish"></select></div>
-      <div class="row" style="gap:8px">
-        <div style="min-width:0"><label>آخر موعد للعروض من</label><input type="date" id="l-from" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></div>
-        <div style="min-width:0"><label>إلى</label><input type="date" id="l-to" style="width:100%;padding:7px;border:1px solid var(--line);border-radius:8px"></div>
-      </div>
-      <div class="row" style="gap:8px;align-items:center">
-        <div style="min-width:0;max-width:130px"><label>نتائج في الصفحة</label><select id="l-size"></select></div>
-      </div>
-      <button class="primary" id="l-go">ابحث في اعتماد</button>
+      <div><label>تاريخ النشر (المدة)</label><select id="l-publish"></select></div>
+      <div><label>آخر موعد للعروض من</label><input type="date" id="l-from" class="date"></div>
+      <div><label>إلى</label><input type="date" id="l-to" class="date"></div>
+    </div>
+    <div class="row" style="margin-top:12px;align-items:center">
+      <button class="primary" id="l-go">ابحث</button>
       <button id="l-reset">مسح الفلاتر</button>
-      <div id="l-lookups-status" class="small muted"></div>
-    </aside>
-    <section>
-      <div class="savebar" id="l-savebar">
-        <span class="count" id="l-count">حدد الفلاتر ثم اضغط «ابحث في اعتماد».</span>
-        <label class="pick" title="يخفي النتائج التي لا تحتوي إحدى كلماتك المفتاحية ككلمة كاملة في الاسم أو الجهة أو النشاط"><input type="checkbox" id="l-onlymatched"> المطابقة لكلماتي فقط</label>
-        <label class="pick"><input type="checkbox" id="l-all"> تحديد الصفحة</label>
-        <label class="pick"><input type="checkbox" id="l-details"> مع صفحة التفاصيل</label>
-        <button id="l-purpose-all" title="يجلب «الغرض من المنافسة» لكل نتيجة ظاهرة في هذه الصفحة (طلب واحد لكل منافسة، بتمهّل)">عرض الغرض للكل</button>
-        <button class="primary" id="l-save" disabled>حفظ المحدد (0)</button>
-      </div>
-      <div id="l-msg"></div>
-      <div class="cards" id="l-cards"></div>
-      <div class="pager" id="l-pager"></div>
-    </section>
+      <span id="l-lookups-status" class="small muted"></span>
+    </div>
+  </section>
+
+  <div class="savebar" id="l-savebar">
+    <span class="count" id="l-count"></span>
+    <label class="pick"><input type="checkbox" id="l-all"> تحديد الكل في الصفحة</label>
+    <button id="l-crm" class="crm-btn" disabled>إضافة المحدد لـ CRM</button>
+    <button class="primary" id="l-save" disabled>حفظ المحدد (0)</button>
   </div>
+  <div id="l-msg"></div>
+  <div class="tlist" id="l-cards"></div>
+  <div class="pager" id="l-pager"></div>
+</main>
+
+<main id="view-taxonomy" hidden>
+  <section class="card">
+    <div class="row" style="align-items:center;margin-bottom:6px">
+      <h2 style="margin:0;flex:1">تصنيفات الذكاء الاصطناعي</h2>
+      <span class="small muted" id="tx-state"></span>
+      <button id="tx-reset">استعادة الافتراضي</button>
+      <button class="primary" id="tx-save">حفظ التعديلات</button>
+    </div>
+    <div class="small muted" style="line-height:1.8">
+      أي منافسة نشطة يظهر في اسمها أو في «الغرض من المنافسة» إحدى هذه الكلمات (ككلمة كاملة) تدخل قائمة «منافسات الذكاء الاصطناعي». اسم الجهة لا يُستخدم.
+      الكلمات المعلَّمة بـ &#128269; يبحث بها البرنامج أيضًا في اعتماد مباشرة، لأن اعتماد تبحث داخل «الغرض من المنافسة» الذي لا يظهر في القائمة. كل كلمة معلَّمة = طلب إضافي في كل فحص، فاختر الأهم فقط.
+    </div>
+    <div id="tx-msg" style="margin-top:8px"></div>
+  </section>
+  <div id="tx-cats" class="tx-cats"></div>
+  <section class="card">
+    <div class="row" style="align-items:end">
+      <div><label>تصنيف جديد</label><input type="text" id="tx-newcat" placeholder="مثال: الأمن السيبراني الذكي"></div>
+      <div style="flex:0 0 auto"><button id="tx-addcat">إضافة تصنيف</button></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>تجربة نص</h2>
+    <textarea id="tx-test" placeholder="الصق اسم منافسة أو الغرض منها لترى الكلمات المطابقة (حسب المحفوظ)"></textarea>
+    <div class="row" style="margin-top:8px;align-items:center"><button id="tx-check">فحص</button><span id="tx-check-res" class="small"></span></div>
+  </section>
 </main>
 
 <main id="view-browse" hidden>
@@ -499,18 +591,28 @@ $("f-reset").onclick = () => {
 };
 document.querySelectorAll("nav.views button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.views button").forEach(x => x.classList.toggle("active", x === b));
-  for (const v of ["live", "browse", "monitor"]) $("view-" + v).hidden = b.dataset.view !== v;
+  for (const v of ["live", "browse", "taxonomy", "monitor"]) $("view-" + v).hidden = b.dataset.view !== v;
   if (b.dataset.view === "browse") { loadFacets(); loadBrowse(); }
+  if (b.dataset.view === "taxonomy") loadTaxonomy();
 });
 
-// ------------------------------------------------------------- live search
+// ------------------------------------------------------- «المنافسات» page
 let lPage = 1, lTotalPages = 0, liveItems = [], lookups = null, agencyByLabel = new Map(), lBusy = false;
-const picked = new Map();  // tender_id -> name (kept across result pages)
-const summaries = new Map();  // tender_id -> {available, name, purpose, reason} or "loading"
+let tab = "ai", aiScan = null, aiPoll = null, allTotal = null, detailsGen = 0;
+const picked = new Map();     // tender_id -> name (kept across pages and lists)
+const summaries = new Map();  // tender_id -> details from the public page | "loading"
+const PAGE = 24;
+
 function fullName(t) {
   const s = summaries.get(t.tender_id);
-  return (s && s.name) || t.full_name || t.tender_name || t.tender_id;
+  return (s && s.name) || (t.details && t.details.name) || t.full_name || t.tender_name || t.tender_id;
 }
+function detailsOf(t) {
+  const s = summaries.get(t.tender_id);
+  if (s && s !== "loading") return s;
+  return t.details || null;
+}
+// used by the «المحفوظة» cards
 function nameHtml(t) {
   const n = esc(fullName(t));
   const cut = t.is_ugr && !t.full_name ? ' <span class="small muted" title="اعتماد يرسل اسم منافسات المنصات الخارجية مختصرًا">(الاسم مختصر من المصدر)</span>' : "";
@@ -531,7 +633,7 @@ function purposeButton(t) {
 }
 function rerenderCards() { renderLive(); if (lastBrowse) renderBrowse(lastBrowse); }
 async function loadPurpose(id, quiet = false) {
-  if (summaries.has(id) && summaries.get(id) !== "loading") return;
+  if (summaries.has(id) && summaries.get(id) !== "loading") return true;
   summaries.set(id, "loading"); rerenderCards();
   try {
     summaries.set(id, await (await api("/api/live/summary/" + encodeURIComponent(id))).json());
@@ -544,7 +646,9 @@ async function loadPurpose(id, quiet = false) {
   rerenderCards();
   return true;
 }
+
 const opts = (list) => list.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+const DEFAULT_PUBLISH = "3";  // منذ أسبوع
 async function loadLookups(refresh = false) {
   $("l-lookups-status").innerHTML = '<span class="spinner"></span> تحميل قوائم الجهات والأنشطة من اعتماد...';
   try {
@@ -559,16 +663,16 @@ async function loadLookups(refresh = false) {
   $("l-category").value = "2";
   $("l-booklet").innerHTML = '<option value="">الكل</option>' + opts(lookups.booklet_ranges);
   $("l-publish").innerHTML = opts(lookups.publish_dates);
-  $("l-publish").value = lookups.default_publish_date;
-  $("l-size").innerHTML = lookups.page_sizes.map(n => `<option>${n}</option>`).join("");
-  $("l-size").value = String(lookups.page_sizes[lookups.page_sizes.length - 1]);
+  $("l-publish").value = DEFAULT_PUBLISH;
   $("l-lookups-status").innerHTML = `${lookups.agencies.length.toLocaleString("en-US")} جهة · ${lookups.activities.length} نشاط · <a href="#" id="l-refresh">تحديث القوائم</a>`;
   $("l-refresh").onclick = (e) => { e.preventDefault(); loadLookups(true); };
 }
 function liveFilters() {
+  // before the lookups load, the selects are empty: use the defaults (active, last week)
   const f = {q: $("l-q").value, tender_number: $("l-number").value, reference_number: $("l-ref").value,
     activity_id: $("l-activity").value, type_id: $("l-type").value, area_id: $("l-area").value,
-    category: $("l-category").value, booklet_range: $("l-booklet").value, publish_date: $("l-publish").value,
+    category: lookups ? $("l-category").value : "2", booklet_range: $("l-booklet").value,
+    publish_date: lookups ? $("l-publish").value : DEFAULT_PUBLISH,
     deadline_from: $("l-from").value, deadline_to: $("l-to").value};
   const ag = $("l-agency").value.trim();
   if (ag) {
@@ -578,103 +682,314 @@ function liveFilters() {
   }
   return f;
 }
+function periodText() {
+  const v = lookups ? $("l-publish").value : DEFAULT_PUBLISH;
+  const o = lookups && lookups.publish_dates.find(x => x.value === v);
+  return o ? o.label : "منذ أسبوع";
+}
+const showMsg = (html) => { $("l-msg").innerHTML = html; };
+
+// ---- list 2: all active tenders (paged directly on Etimad)
 async function liveSearch(page = 1) {
   if (lBusy) return;
   let filters;
-  try { filters = liveFilters(); } catch (e) { $("l-msg").innerHTML = `<div class="banner warn">${esc(e.message)}</div>`; return; }
+  try { filters = liveFilters(); } catch (e) { showMsg(`<div class="banner warn">${esc(e.message)}</div>`); return; }
   lBusy = true; $("l-go").disabled = true;
-  $("l-msg").innerHTML = "";
-  $("l-count").innerHTML = '<span class="spinner"></span> جاري البحث في اعتماد...';
+  if (tab === "all") { showMsg(""); $("l-count").innerHTML = '<span class="spinner"></span> جاري جلب المنافسات من اعتماد...'; }
   try {
-    const r = await (await api("/api/live/search", {method: "POST", body: JSON.stringify({filters, page, page_size: parseInt($("l-size").value, 10) || 24})})).json();
-    lPage = r.page; lTotalPages = r.pages; liveItems = r.items;
-    $("l-count").textContent = `${r.total.toLocaleString("en-US")} نتيجة في اعتماد · صفحة ${r.page} من ${Math.max(1, r.pages)}`
-      + (r.hidden_external ? ` · أُخفيت ${r.hidden_external} من المنصة الخارجية لا تحتوي كلمة البحث` : "");
+    const r = await (await api("/api/live/search", {method: "POST", body: JSON.stringify({filters, page, page_size: PAGE})})).json();
+    allTotal = r.total;
+    $("count-all").textContent = r.total.toLocaleString("en-US");
+    $("sub-all").textContent = periodText();
+    if (tab === "all") { lPage = r.page; lTotalPages = r.pages; liveItems = r.items; }
   } catch (e) {
-    $("l-count").textContent = "";
-    $("l-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`;
+    $("count-all").textContent = "—";
+    if (tab === "all") { $("l-count").textContent = ""; showMsg(`<div class="banner bad">${esc(e.message)}</div>`); }
   } finally { lBusy = false; $("l-go").disabled = false; }
-  renderLive();
+  if (tab === "all") { renderLive(); loadVisibleDetails(); }
+}
+
+// ---- list 1: AI tenders (scanned in the background on the server)
+async function startAiScan(refresh = false) {
+  let filters;
+  try { filters = liveFilters(); } catch (e) { showMsg(`<div class="banner warn">${esc(e.message)}</div>`); return; }
+  try {
+    aiScan = await (await api("/api/ai/scan", {method: "POST", body: JSON.stringify({filters, refresh})})).json();
+  } catch (e) { showMsg(`<div class="banner bad">${esc(e.message)}</div>`); return; }
+  onAiStatus();
+}
+async function pollAi() {
+  try { aiScan = await (await api("/api/ai/scan?q=" + encodeURIComponent($("l-q").value))).json(); } catch { return; }
+  onAiStatus();
+}
+function onAiStatus() {
+  clearTimeout(aiPoll);
+  const st = aiScan || {};
+  if (st.state === "running") {
+    $("count-ai").innerHTML = '<span class="spinner"></span>';
+    $("sub-ai").textContent = st.step || "";
+    aiPoll = setTimeout(pollAi, 2000);
+  } else if (st.state === "done") {
+    $("count-ai").textContent = (st.items || []).length.toLocaleString("en-US");
+    $("sub-ai").textContent = periodText() + (st.finished_ts ? " · آخر تحديث " + new Date(st.finished_ts * 1000).toLocaleTimeString("ar-SA-u-nu-latn", {timeStyle: "short"}) : "");
+    if (st.active_total != null && allTotal == null) $("count-all").textContent = st.active_total.toLocaleString("en-US");
+  } else if (st.state === "error") {
+    $("count-ai").textContent = "—"; $("sub-ai").textContent = "تعذر الفحص";
+  }
+  if (tab === "ai") {
+    liveItems = st.items || [];
+    lTotalPages = Math.ceil(liveItems.length / PAGE); if (lPage > Math.max(1, lTotalPages)) lPage = 1;
+    renderLive();
+    if (st.state === "done") loadVisibleDetails();
+  }
+}
+
+// ---- details of the visible cards (purpose, guarantees), one request at a time
+async function loadVisibleDetails() {
+  const gen = ++detailsGen;
+  for (const t of pageItems()) {
+    if (gen !== detailsGen) return;
+    if (t.is_ugr || t.details || summaries.has(t.tender_id)) continue;
+    if (await loadPurpose(t.tender_id, true) === false) {
+      showMsg('<div class="banner warn">توقف تحميل تفاصيل البطاقات مؤقتًا (اعتماد طلبت التمهّل أو تعذر الاتصال). اضغط «تحميل» في أي بطاقة لاحقًا.</div>');
+      return;
+    }
+    await new Promise(r => setTimeout(r, 3000));  // extra spacing: be gentle with Etimad
+  }
+}
+function pageItems() { return tab === "ai" ? liveItems.slice((lPage - 1) * PAGE, lPage * PAGE) : liveItems; }
+
+// ---- rendering
+const dt = (v) => v ? String(v).slice(0, 10) : "—";
+const tm = (v) => v && String(v).length > 11 ? String(v).slice(11, 16) : "";
+function ring(t) {
+  if (!t.last_offer_date) return "";
+  const end = new Date(t.last_offer_date), now = new Date();
+  const days = Math.max(0, Math.ceil((end - now) / 86400000));
+  const start = t.publish_date ? new Date(t.publish_date) : new Date(end - 30 * 86400000);
+  const frac = Math.min(1, Math.max(0, (end - now) / Math.max(1, end - start)));
+  const r = 62, c = 2 * Math.PI * r, color = days < 3 ? "#b3261e" : days < 7 ? "#c98a00" : "#2e9e6a";
+  return `<div class="ring"><svg width="140" height="140"><circle cx="70" cy="70" r="${r}" fill="none" stroke="#e8ecef" stroke-width="5"/>
+    <circle cx="70" cy="70" r="${r}" fill="none" stroke="${color}" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(c * frac).toFixed(1)} ${c.toFixed(1)}"/></svg>
+    <div class="v">${days}</div></div><div>${end < now ? "انتهى" : days + " يوم"}</div>`;
+}
+function dateCell(label, v) {
+  return `<div><b>${label}</b>${v ? `${esc(dt(v))}${tm(v) ? `<div class="small">${esc(tm(v))}</div>` : ""}` : "—"}</div>`;
+}
+function guaranteeTable(t, d) {
+  const loading = summaries.get(t.tender_id) === "loading";
+  const na = loading ? '<span class="na">جارٍ التحميل…</span>' : '<span class="na">غير متاح</span>';
+  const ok = d && d.available !== false;
+  const v = (x, empty) => ok ? (x ? esc(x) : empty) : na;
+  return `<table class="tc-guar">
+    <tr><td>مطلوب ضمان الإبتدائي</td><td>${v(d && d.initial_guarantee, "لا يوجد")}</td></tr>
+    <tr><td>عنوان الضمان الإبتدائي</td><td>${v(d && d.initial_guarantee_address, "—")}</td></tr>
+    <tr><td>الضمان النهائي</td><td>${v(d && d.final_guarantee, "—")}</td></tr>
+  </table>`;
+}
+function purposeCell(t, d) {
+  if (d && d.purpose) return `<span class="tc-purpose">${esc(d.purpose)}</span>`;
+  if (t.purpose) return `<span class="tc-purpose">${esc(t.purpose)}</span>`;
+  if (summaries.get(t.tender_id) === "loading") return '<span class="na">جارٍ جلب الغرض من المنافسة…</span>';
+  if (t.is_ugr) return '<span class="na">غير متاح للزوار (منصة خارجية)</span>';
+  if (d && !d.available) return `<span class="na">${esc(d.reason || "غير متاح")}</span>`;
+  if (d) return '<span class="na">لا يوجد</span>';
+  return `<span class="na">لم يُحمَّل بعد · <a href="#" onclick="loadPurpose('${esc(t.tender_id)}');return false">تحميل</a></span>`;
+}
+function tenderCard(t) {
+  const d = detailsOf(t);
+  const isPicked = picked.has(t.tender_id);
+  const name = esc(fullName(t));
+  const cut = t.is_ugr && !(d && d.name) ? ' <span class="small muted">(الاسم مختصر من المصدر)</span>' : "";
+  const agency = [t.agency, t.branch_name].filter(Boolean).filter((x, i, a) => a.indexOf(x) === i).join(" - ");
+  const type = (d && d.tender_type) || t.tender_type;
+  const ai = (t.ai_matches || []).length ? `<div class="aitags"><span class="muted">سبب الظهور:</span>${[...new Set(t.ai_matches.map(m => m.term))].slice(0, 6).map(x => `<span class="kw">${esc(x)}</span>`).join("")}</div>` : "";
+  const price = d && d.booklet_price != null ? d.booklet_price : t.booklet_price;
+  const priceNum = parseFloat(price);
+  return `<article class="tc ${isPicked ? "picked" : ""}">
+    <div class="tc-main">
+      <div class="tc-top">
+        ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
+        <span class="grow"></span>
+        ${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}
+        ${type ? `<span class="chip ok">${esc(type)}</span>` : ""}
+        <span>تاريخ النشر: ${esc(dt(t.publish_date))}</span>
+      </div>
+      ${t.etimad_url ? `<a class="tc-name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${name}</a>` : `<span class="tc-name">${name}</span>`}${cut}
+      <div class="tc-agency">${esc(agency || "—")}</div>
+      <div class="tc-info">
+        <div class="tc-kv">
+          <b>النشاط الأساسي</b><span>${esc(t.activity || "—")}</span>
+          <b>نوع المنافسة</b><span>${esc(type || "—")}</span>
+        </div>
+        ${t.is_ugr ? '<div class="na">الضمانات غير متاحة للزوار (منصة خارجية)</div>' : guaranteeTable(t, d)}
+      </div>
+      <div class="tc-kv tc-purpose-row"><b>الغرض من المنافسة</b>${purposeCell(t, d)}</div>
+      ${ai}
+    </div>
+    <div class="tc-side">${ring(t)}</div>
+    <div class="tc-dates">
+      <div><b>الرقم المرجعي</b><span dir="ltr">${esc(t.reference_number || "—")}</span></div>
+      ${dateCell("آخر موعد لإستلام الإستفسارات", t.last_enquiries_date)}
+      ${dateCell("آخر موعد لتقديم العروض", t.last_offer_date)}
+      ${dateCell("تاريخ ووقت فتح العروض", t.offers_opening_date)}
+      <div><b>قيمة وثائق المنافسة</b><span class="price">${price == null || price === "" ? "—" : priceNum === 0 ? "مجانًا" : esc(priceNum.toLocaleString("en-US"))}</span> ${priceNum > 0 ? "ريال" : ""}</div>
+    </div>
+    <div class="tc-actions">
+      ${t.etimad_url ? `<a class="open" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}
+      <button class="crm" onclick="sendToCrm(['${esc(t.tender_id)}'])">إضافة إلى CRM</button>
+      <button class="save" ${t.saved ? "disabled" : ""} onclick="saveTenders(['${esc(t.tender_id)}'])">${t.saved ? "محفوظة" : "حفظ المنافسة"}</button>
+    </div>
+  </article>`;
 }
 function renderLive() {
-  const shown = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description || t.saved) : liveItems;
-  $("l-cards").innerHTML = shown.length ? shown.map(t => {
-    const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k)}</span>`).join("");
-    const isPicked = picked.has(t.tender_id);
-    return `<article class="tcard ${isPicked ? "picked" : ""}">
-      <div class="top">
-        ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
-        ${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">تطابق كلماتي</span>' : ""}${t.in_description ? '<span class="chip ok" title="اعتماد وجد كلمة البحث في «الغرض من المنافسة»">الكلمة في وصف المنافسة</span>' : ""}${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}</div>
-      ${nameHtml(t)}
-      ${purposeHtml(t)}
-      <div class="meta">
-        <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
-        <span>النشاط</span><span>${esc(t.activity || "—")}</span>
-        <span>الرقم المرجعي</span><span dir="ltr" style="text-align:right">${esc(t.reference_number || "—")}</span>
-        <span>تاريخ النشر</span><span>${dateOnly(t.publish_date)}</span>
-        <span>آخر موعد للعروض</span><span>${t.last_offer_date ? esc(String(t.last_offer_date).slice(0, 16).replace("T", " ")) : "—"}</span>
-        <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
-      </div>
-      ${kws ? `<div>${kws}</div>` : ""}
-      <div class="actions">${t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}${purposeButton(t)}</div>
-    </article>`;
-  }).join("") : ($("l-count").textContent.includes("نتيجة") ? `<div class="card empty" style="grid-column:1/-1">لا توجد نتائج مطابقة في هذه الصفحة.${lTotalPages > lPage ? " جرّب الصفحة التالية." : ""}</div>` : "");
+  const items = pageItems();
+  const st = aiScan || {};
+  let count = "";
+  if (tab === "ai") {
+    if (st.state === "running") {
+      const pct = st.total ? Math.round(100 * st.done / st.total) : 0;
+      count = `<span class="spinner"></span> ${esc(st.step || "جارٍ الفحص")}`;
+      $("l-cards").innerHTML = `<div class="card"><div>نبحث في المنافسات النشطة (${esc(periodText())}) عن كل ما يتعلق بالذكاء الاصطناعي حسب «تصنيفات الذكاء الاصطناعي». أول فحص يأخذ دقيقة إلى ثلاث دقائق لأن الطلبات متمهّلة، والنتيجة تُحفظ 30 دقيقة.</div>
+        <div class="small muted" style="margin-top:6px">${esc(st.step || "")}</div><div class="progress"><div style="width:${pct}%"></div></div></div>`;
+    } else if (st.state === "error") {
+      count = "";
+      $("l-cards").innerHTML = `<div class="banner bad">تعذر فحص منافسات الذكاء الاصطناعي: ${esc(st.error || "")} <button onclick="startAiScan(true)">إعادة المحاولة</button></div>`;
+    } else if (st.state === "done") {
+      count = `${liveItems.length.toLocaleString("en-US")} منافسة ذكاء اصطناعي من ${Number(st.active_total || 0).toLocaleString("en-US")} منافسة (${esc(periodText())})` +
+        ` · <a href="#" onclick="startAiScan(true);return false">تحديث الآن</a>`;
+      if ((st.warnings || []).length) count += `<div class="small muted">${st.warnings.slice(0, 3).map(esc).join("<br>")}</div>`;
+    }
+  } else if (allTotal != null) {
+    count = `${allTotal.toLocaleString("en-US")} منافسة (${esc(periodText())}) · صفحة ${lPage} من ${Math.max(1, lTotalPages)}`;
+  }
+  $("l-count").innerHTML = count;
+  if (!(tab === "ai" && st.state !== "done")) {
+    $("l-cards").innerHTML = items.length ? items.map(tenderCard).join("")
+      : (tab === "ai" && st.state === "done" ? `<div class="card empty">لا توجد منافسات ذكاء اصطناعي في هذه المدة. جرّب مدة أطول من «بحث».</div>` : "");
+  }
   $("l-pager").innerHTML = lTotalPages > 1 ? `<button ${lPage <= 1 ? "disabled" : ""} onclick="lGo(${lPage - 1})">السابق</button>
     <span class="small muted">صفحة ${lPage} من ${lTotalPages}</span>
     <button ${lPage >= lTotalPages ? "disabled" : ""} onclick="lGo(${lPage + 1})">التالي</button>` : "";
-  const selectable = shown.filter(t => !t.saved);
+  const selectable = items.filter(t => !t.saved);
   $("l-all").checked = selectable.length > 0 && selectable.every(t => picked.has(t.tender_id));
   $("l-save").disabled = picked.size === 0;
+  $("l-crm").disabled = picked.size === 0;
   $("l-save").textContent = `حفظ المحدد (${picked.size})`;
+  $("l-crm").textContent = `إضافة المحدد لـ CRM (${picked.size})`;
 }
 function togglePick(id, on) {
   const t = liveItems.find(x => x.tender_id === id);
-  if (on) picked.set(id, t ? t.tender_name : id); else picked.delete(id);
+  if (on) picked.set(id, t ? fullName(t) : id); else picked.delete(id);
   renderLive();
 }
-function lGo(p) { liveSearch(p); window.scrollTo({top: 0, behavior: "smooth"}); }
-$("l-go").onclick = () => liveSearch(1);
-$("l-purpose-all").onclick = async () => {
-  const btn = $("l-purpose-all");
-  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description || t.saved) : liveItems;
-  const todo = shownNow.filter(t => !t.is_ugr && !t.purpose && !summaries.has(t.tender_id));
-  btn.disabled = true;
-  try {
-    for (let i = 0; i < todo.length; i++) {
-      btn.textContent = `جارٍ الجلب ${i + 1}/${todo.length}…`;
-      if (await loadPurpose(todo[i].tender_id, true) === false) { alert("توقف الجلب بسبب خطأ من اعتماد. حاول لاحقًا."); break; }
-    }
-  } finally { btn.disabled = false; btn.textContent = "عرض الغرض للكل"; }
+function lGo(p) {
+  window.scrollTo({top: 0, behavior: "smooth"});
+  if (tab === "ai") { lPage = p; renderLive(); loadVisibleDetails(); } else liveSearch(p);
+}
+function switchList(name) {
+  tab = name; lPage = 1; detailsGen++;
+  document.querySelectorAll(".listtab").forEach(b => b.classList.toggle("active", b.dataset.list === name));
+  showMsg("");
+  if (name === "ai") { if (!aiScan) startAiScan(); else onAiStatus(); }
+  else { liveItems = []; lTotalPages = 0; renderLive(); liveSearch(1); }
+}
+document.querySelectorAll(".listtab").forEach(b => b.onclick = () => switchList(b.dataset.list));
+$("t-search-toggle").onclick = () => { $("t-filters").hidden = !$("t-filters").hidden; };
+$("l-go").onclick = () => {
+  lPage = 1; detailsGen++;
+  if (tab === "ai") startAiScan(); else liveSearch(1);
+  if (tab === "ai") liveSearch(1).catch(() => {}); // keep the other count in step with the filters
 };
-$("l-onlymatched").onchange = () => { localStorage.setItem("onlyMatched", $("l-onlymatched").checked ? "1" : ""); renderLive(); };
-$("l-onlymatched").checked = localStorage.getItem("onlyMatched") === "1";
-["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") liveSearch(1); });
+["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") $("l-go").click(); });
 $("l-all").onchange = () => {
-  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.in_description) : liveItems;
-  for (const t of shownNow) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, t.tender_name); else picked.delete(t.tender_id); }
+  for (const t of pageItems()) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, fullName(t)); else picked.delete(t.tender_id); }
   renderLive();
 };
 $("l-reset").onclick = () => {
   ["l-q", "l-number", "l-ref", "l-agency", "l-activity", "l-type", "l-area", "l-booklet", "l-from", "l-to"].forEach(id => $(id).value = "");
-  if (lookups) { $("l-category").value = "2"; $("l-publish").value = lookups.default_publish_date; }
+  if (lookups) { $("l-category").value = "2"; $("l-publish").value = DEFAULT_PUBLISH; }
 };
-$("l-save").onclick = async () => {
-  const ids = [...picked.keys()];
-  const withDetails = $("l-details").checked;
-  $("l-save").disabled = true;
-  $("l-msg").innerHTML = `<div class="banner info"><span class="spinner"></span> جاري حفظ ${ids.length} منافسة${withDetails ? " وجلب صفحات التفاصيل (بتأخير بين الطلبات)" : ""}...</div>`;
+async function saveTenders(ids) {
+  showMsg(`<div class="banner info"><span class="spinner"></span> جاري حفظ ${ids.length} منافسة...</div>`);
   try {
-    const r = await (await api("/api/live/save", {method: "POST", body: JSON.stringify({tender_ids: ids, fetch_details: withDetails})})).json();
+    const r = await (await api("/api/live/save", {method: "POST", body: JSON.stringify({tender_ids: ids, fetch_details: true})})).json();
     for (const id of r.saved) picked.delete(id);
     liveItems.forEach(t => { if (r.saved.includes(t.tender_id)) t.saved = true; });
-    let msg = `تم حفظ ${r.saved.length} منافسة`;
-    if (withDetails) msg += ` · تفاصيل ${r.details_fetched.length}`;
-    if (r.missing.length) msg += ` · ${r.missing.length} لم تعد في نتائج البحث الحالية، ابحث عنها مرة أخرى`;
+    let msg = `تم حفظ ${r.saved.length} منافسة. تجدها في «المحفوظة».`;
+    if (r.missing.length) msg += ` ${r.missing.length} لم تعد في النتائج الحالية، ابحث عنها مرة أخرى.`;
     if (r.warnings.length) msg += "<br><span class='small'>" + r.warnings.map(esc).join("<br>") + "</span>";
-    $("l-msg").innerHTML = `<div class="banner ok">${msg}</div>`;
+    showMsg(`<div class="banner ok">${msg}</div>`);
     loadSavedCount();
-  } catch (e) { $("l-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+  } catch (e) { showMsg(`<div class="banner bad">${esc(e.message)}</div>`); }
   renderLive();
+}
+// «إضافة إلى CRM»: not connected yet. The server answers from POST /api/crm/send (web/app.py, crm_send).
+async function sendToCrm(ids) {
+  try {
+    const r = await (await api("/api/crm/send", {method: "POST", body: JSON.stringify({tender_ids: ids})})).json();
+    showMsg(`<div class="banner ok">${esc(r.message || "تم الإرسال إلى CRM")}</div>`);
+  } catch (e) { showMsg(`<div class="banner warn">${esc(e.message)} (${ids.length} منافسة)</div>`); }
+}
+$("l-save").onclick = () => saveTenders([...picked.keys()]);
+$("l-crm").onclick = () => sendToCrm([...picked.keys()]);
+
+// ------------------------------------------------- «تصنيفات الذكاء الاصطناعي»
+let tax = null, taxDirty = false;
+async function loadTaxonomy() {
+  if (taxDirty && tax) return renderTaxonomy();
+  tax = await (await api("/api/ai/taxonomy")).json();
+  taxDirty = false; renderTaxonomy();
+}
+function renderTaxonomy() {
+  $("tx-state").textContent = taxDirty ? "تعديلات غير محفوظة" : (tax.custom ? "نسختك المعدّلة" : "القائمة الافتراضية");
+  $("tx-save").disabled = !taxDirty;
+  $("tx-cats").innerHTML = tax.categories.map((c, ci) => `<section class="card tx-cat">
+    <div class="row" style="align-items:center;gap:8px"><h3>${esc(c.name)} <span class="small muted">(${c.terms.length})</span></h3>
+      <button class="small" onclick="renameCat(${ci})">تعديل الاسم</button><button class="small" onclick="deleteCat(${ci})">حذف</button></div>
+    <div class="terms">${c.terms.map((t, ti) => `<span class="term ${t.search ? "search" : ""}" title="${t.search ? "يُبحث بها في اعتماد أيضًا" : "تطابق في الاسم والغرض فقط"}">
+      ${esc(t.term)}${(t.exclude || []).length ? `<span class="ex">(إلا: ${esc(t.exclude.join("، "))})</span>` : ""}
+      <button title="البحث بها في اعتماد" onclick="toggleSearch(${ci},${ti})">${t.search ? "&#128269;" : "&#9675;"}</button>
+      <button title="حذف" onclick="deleteTerm(${ci},${ti})">&#10005;</button></span>`).join("")}</div>
+    <div class="row" style="gap:6px"><div><input type="text" id="tx-new-${ci}" placeholder="كلمة جديدة، أو عدة كلمات مفصولة بفاصلة"></div>
+      <div style="flex:0 0 auto"><button onclick="addTerms(${ci})">إضافة</button></div></div>
+  </section>`).join("");
+  tax.categories.forEach((c, ci) => { $("tx-new-" + ci).onkeydown = (e) => { if (e.key === "Enter") addTerms(ci); }; });
+}
+function taxChanged() { taxDirty = true; renderTaxonomy(); }
+function addTerms(ci) {
+  const box = $("tx-new-" + ci);
+  const words = box.value.split(/[,،\n]/).map(w => w.trim()).filter(Boolean);
+  const have = new Set(tax.categories[ci].terms.map(t => t.term.toLowerCase()));
+  for (const w of words) if (!have.has(w.toLowerCase())) tax.categories[ci].terms.push({term: w});
+  box.value = ""; if (words.length) taxChanged();
+}
+function deleteTerm(ci, ti) { tax.categories[ci].terms.splice(ti, 1); taxChanged(); }
+function toggleSearch(ci, ti) { const t = tax.categories[ci].terms[ti]; if (t.search) delete t.search; else t.search = true; taxChanged(); }
+function renameCat(ci) { const n = prompt("اسم التصنيف", tax.categories[ci].name); if (n && n.trim()) { tax.categories[ci].name = n.trim(); taxChanged(); } }
+function deleteCat(ci) { if (confirm(`حذف تصنيف «${tax.categories[ci].name}» وكل كلماته؟`)) { tax.categories.splice(ci, 1); taxChanged(); } }
+$("tx-addcat").onclick = () => {
+  const n = $("tx-newcat").value.trim(); if (!n) return;
+  tax.categories.push({id: "c" + Date.now(), name: n, terms: []}); $("tx-newcat").value = ""; taxChanged();
+};
+$("tx-save").onclick = async () => {
+  try {
+    tax = await (await api("/api/ai/taxonomy", {method: "PUT", body: JSON.stringify({categories: tax.categories})})).json();
+    taxDirty = false; renderTaxonomy();
+    $("tx-msg").innerHTML = '<div class="banner ok">حُفظت التصنيفات. قائمة «منافسات الذكاء الاصطناعي» ستُحدَّث بها الآن.</div>';
+    aiScan = null; startAiScan(true);
+  } catch (e) { $("tx-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`; }
+};
+$("tx-reset").onclick = async () => {
+  if (!confirm("استعادة القائمة الافتراضية وحذف تعديلاتك؟")) return;
+  tax = await (await api("/api/ai/taxonomy/reset", {method: "POST"})).json();
+  taxDirty = false; renderTaxonomy();
+  $("tx-msg").innerHTML = '<div class="banner ok">تمت استعادة القائمة الافتراضية.</div>';
+  aiScan = null; startAiScan(true);
+};
+$("tx-check").onclick = async () => {
+  const r = await (await api("/api/ai/taxonomy/check", {method: "POST", body: JSON.stringify({text: $("tx-test").value})})).json();
+  $("tx-check-res").innerHTML = r.matches.length ? r.matches.map(m => `<span class="kw">${esc(m.term)}</span> <span class="muted">${esc(m.category)}</span>`).join(" · ") : '<span class="muted">لا توجد كلمة مطابقة</span>';
 };
 
 async function refresh() {
@@ -686,6 +1001,7 @@ async function refresh() {
   const st = await (await api("/api/status")).json();
   lastLogId = Math.max(0, (st.max_log_id || 0) - 60);
   loadLookups();
+  startAiScan(); liveSearch(1);
   await refresh(); loadTenders(); loadRuns(); loadFacets(); loadBrowse(); loadSavedCount();
   setInterval(refresh, 2000);
 })();

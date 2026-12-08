@@ -275,22 +275,63 @@ def _one_line(html: str) -> str:
     return re.sub(r"\s+", " ", html_to_text(_READ_TOGGLE_RE.sub("", html))).strip()
 
 
-def parse_visitor_summary(html: str | None) -> dict[str, str] | None:
-    """Full tender name and «الغرض من المنافسة» from DetailsForVisitor (verified markup).
+_ANY_ITEM_RE = re.compile(
+    r"""etd-item-title["'][^>]*>\s*(.*?)\s*</div>\s*<div[^>]*etd-item-info[^>]*>(.*?)</div>""", re.S)
+# Labels seen on DetailsForVisitor (verified 2026-12-08) -> stable keys.
+VISITOR_FIELDS = {
+    "اسم المنافسة": "name",
+    "رقم المنافسة": "tender_number",
+    "الرقم المرجعي": "reference_number",
+    "الغرض من المنافسة": "purpose",
+    "قيمة وثائق المنافسة": "booklet_price",
+    "حالة المنافسة": "status",
+    "مدة العقد": "contract_duration",
+    "هل التأمين من متطلبات المنافسة": "insurance_required",
+    "نوع المنافسة": "tender_type",
+    "الجهة الحكوميه": "agency",
+    "طريقة تقديم العروض": "submission_method",
+    "مطلوب ضمان الإبتدائي": "initial_guarantee",
+    "عنوان الضمان الإبتدائى": "initial_guarantee_address",
+    "الضمان النهائي": "final_guarantee",
+}
+
+
+def _label_key(label: str) -> str:
+    from etimad_monitor.normalize import normalize_text
+
+    return normalize_text(label)
+
+
+_FIELD_BY_LABEL = {_label_key(k): v for k, v in VISITOR_FIELDS.items()}
+
+
+def parse_visitor_summary(html: str | None) -> dict[str, Any] | None:
+    """Fields of DetailsForVisitor (verified markup): full name, full «الغرض من المنافسة», guarantees...
 
     The page shows a short purpose plus a hidden full one (``#purposeSpan``) behind «عرض المزيد».
     Returns None when the page is not a details page (for example the login page).
+    Every label/value pair is also returned, in page order, under ``fields``.
     """
     if not html or "etd-item-title" not in html:
         return None
     html = unescape(html)  # Etimad sends Arabic text as numeric character references
-    out: dict[str, str] = {}
-    name = re.search(_ITEM_RE.format(label="اسم المنافسة"), html, re.S)
-    if name:
-        out["name"] = _one_line(name.group(1))
+    out: dict[str, Any] = {}
+    fields: list[list[str]] = []
+    for m in _ANY_ITEM_RE.finditer(html):
+        label = _one_line(m.group(1))
+        key = _FIELD_BY_LABEL.get(_label_key(label))
+        if key == "purpose" or not label:
+            continue
+        value = _one_line(m.group(2))
+        fields.append([label, value])
+        if key and value and key not in out:
+            out[key] = value
     full = _PURPOSE_FULL_RE.search(html)
     if not full:
         full = re.search(_ITEM_RE.format(label="الغرض من المنافسة"), html, re.S)
     if full:
         out["purpose"] = _one_line(full.group(1))
-    return out if out else None
+    if not out:
+        return None
+    out["fields"] = fields
+    return out
