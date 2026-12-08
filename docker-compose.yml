@@ -1,37 +1,20 @@
 # Usage (PowerShell, from the project folder):
-#   docker compose up -d --build web        -> web UI at http://localhost:3900
-#   docker compose run --rm etimad run --tender-name "اسم المنافسة" --export
-#   docker compose run --rm etimad discover --tender-name "اسم المنافسة"
-#   docker compose run --rm --entrypoint pytest etimad
-#
-# `login` and `capture` need a visible browser, so run them on the host
-# (see README, "Docker"). The saved session in ./.session is shared with the containers.
+#   docker compose up -d --build        -> the page at http://127.0.0.1:3900
+#   docker compose run --rm --entrypoint pytest web
 name: etimad-ai-tender
-
-x-common: &common
-  build: .
-  image: etimad-ai-tender:latest
-  init: true
-  ipc: host          # recommended by Playwright for Chromium stability
-  volumes:
-    - ./config:/app/config:ro
-    - ./.session:/app/.session
-    - ./data:/app/data
-    - ./downloads:/app/downloads
-    - ./exports:/app/exports
-    - ./logs:/app/logs
-  environment:
-    TZ: Asia/Riyadh
 
 services:
   web:
-    <<: *common
-    entrypoint: ["python", "-m", "etimad_monitor.web.app", "--host", "0.0.0.0", "--port", "8000"]
-    command: []
+    build: .
+    image: etimad-ai-tender:latest
+    init: true
+    ipc: host          # recommended by Playwright for Chromium stability
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data
+      - ./logs:/app/logs
+    environment:
+      TZ: Asia/Riyadh
     ports:
-      - "127.0.0.1:3900:8000"   # localhost only: the UI can start runs with your Etimad session
+      - "127.0.0.1:3900:8000"   # this computer only
     restart: unless-stopped
-
-  etimad:
-    <<: *common
-    profiles: ["cli"]

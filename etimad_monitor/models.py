@@ -64,12 +64,6 @@ class MatchResult:
 
 
 @dataclass
-class AttachmentLink:
-    name: str
-    url: str
-
-
-@dataclass
 class ListingPage:
     page_number: int
     tenders: list[Tender]

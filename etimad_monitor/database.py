@@ -284,31 +284,6 @@ class Database:
             ids)
         return {r["tender_id"] for r in rows}
 
-    def find_tenders_by_name(self, name: str, mode: str = "contains") -> list[sqlite3.Row]:
-        norm = normalize_text(name)
-        # Also return tenders that an earlier --tender-name run selected (e.g. matched via detail text).
-        if mode == "exact":
-            sql, arg = "SELECT * FROM tenders WHERE tender_name_norm = ? OR selected_query = ?", norm
-        else:
-            sql = "SELECT * FROM tenders WHERE tender_name_norm LIKE ? ESCAPE '\\' OR selected_query = ?"
-            arg = "%" + _escape_like(norm) + "%"
-        return list(self.conn.execute(sql + " ORDER BY last_seen DESC", (arg, norm)))
-
-    def list_tenders(self, *, matched_only: bool = False, tender_ids: Iterable[str] | None = None) -> list[sqlite3.Row]:
-        sql = "SELECT * FROM tenders"
-        clauses, args = [], []
-        if matched_only:
-            clauses.append("(matched = 1 OR selected_by IS NOT NULL)")
-        if tender_ids is not None:
-            ids = list(tender_ids)
-            if not ids:
-                return []
-            clauses.append(f"tender_id IN ({', '.join('?' for _ in ids)})")
-            args.extend(ids)
-        if clauses:
-            sql += " WHERE " + " AND ".join(clauses)
-        return list(self.conn.execute(sql + " ORDER BY last_seen DESC", args))
-
     # ---------------------------------------------------------------- browse
     BROWSE_SORTS = {
         "deadline": "CASE WHEN last_offer_date IS NULL THEN 1 ELSE 0 END, last_offer_date ASC",
@@ -398,42 +373,6 @@ class Database:
         rows = self.conn.execute("SELECT component, text FROM tender_details WHERE tender_id = ?", (tender_id,))
         return {r["component"]: r["text"] or "" for r in rows}
 
-    def get_detail_html(self, tender_id: str, component: str) -> str | None:
-        row = self.conn.execute(
-            "SELECT html FROM tender_details WHERE tender_id = ? AND component = ?", (tender_id, component)
-        ).fetchone()
-        return row["html"] if row else None
-
-    # ----------------------------------------------------------- attachments
-    def get_attachment(self, tender_id: str, filename: str) -> sqlite3.Row | None:
-        return self.conn.execute(
-            "SELECT * FROM attachments WHERE tender_id = ? AND filename = ?", (tender_id, filename)
-        ).fetchone()
-
-    def save_attachment(self, **fields: Any) -> None:
-        fields.setdefault("downloaded_at", utcnow())
-        cols = list(fields)
-        updates = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in ("tender_id", "filename"))
-        self.conn.execute(
-            f"INSERT INTO attachments ({', '.join(cols)}) VALUES ({', '.join('?' for _ in cols)}) "
-            f"ON CONFLICT(tender_id, filename) DO UPDATE SET {updates}",
-            list(fields.values()),
-        )
-        self.conn.commit()
-
-    def list_attachments(self, tender_ids: Iterable[str] | None = None) -> list[sqlite3.Row]:
-        if tender_ids is None:
-            return list(self.conn.execute("SELECT * FROM attachments ORDER BY tender_id, filename"))
-        ids = list(tender_ids)
-        if not ids:
-            return []
-        return list(
-            self.conn.execute(
-                f"SELECT * FROM attachments WHERE tender_id IN ({', '.join('?' for _ in ids)}) ORDER BY tender_id, filename",
-                ids,
-            )
-        )
-
     # ------------------------------------------------------------ logs/runs
     def log(self, *, run_id: str | None, level: str, stage: str | None, message: str,
             tender_id: str | None = None, tender_name: str | None = None) -> None:
@@ -442,22 +381,6 @@ class Database:
             (run_id, utcnow(), level, stage, tender_id, tender_name, message),
         )
         self.conn.commit()
-
-    def start_run(self, run_id: str, mode: str, target: str | None) -> None:
-        self.conn.execute(
-            "INSERT INTO runs (run_id, started_at, status, mode, target) VALUES (?, ?, 'running', ?, ?)",
-            (run_id, utcnow(), mode, target),
-        )
-        self.conn.commit()
-
-    def finish_run(self, run_id: str, status: str, error: str | None = None, **counters: int) -> None:
-        sets = ", ".join(f"{k} = ?" for k in counters)
-        self.conn.execute(
-            f"UPDATE runs SET finished_at = ?, status = ?, error = ?{', ' + sets if sets else ''} WHERE run_id = ?",
-            [utcnow(), status, error, *counters.values(), run_id],
-        )
-        self.conn.commit()
-
 
 def _escape_like(text: str) -> str:
     return text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")

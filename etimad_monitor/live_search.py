@@ -396,7 +396,6 @@ class BrowserWorker:
         from playwright.sync_api import sync_playwright
 
         from etimad_monitor.http import PlaywrightRequester
-        from etimad_monitor.session import _launch
 
         try:
             first = self._jobs.get(timeout=5)
@@ -404,7 +403,8 @@ class BrowserWorker:
             return
         try:
             with sync_playwright() as p:
-                browser = _launch(p, self.settings, headless=True)
+                channel = self.settings.get("browser.channel")  # e.g. "msedge" on the host; bundled Chromium in Docker
+                browser = p.chromium.launch(headless=True, **({"channel": channel} if channel else {}))
                 context = browser.new_context(locale="ar-SA")  # public endpoints: no login, no cookies
                 client = EtimadClient(PlaywrightRequester(context), self.settings, rate_limiter=self._limiter)
                 job = first

@@ -1,118 +1,46 @@
 {
-  "_note": "Anything under a block with \"verified\": false is an ASSUMPTION. Run `python -m etimad_monitor discover` and update these values from data/raw/ before trusting results.",
-
-  "_auth_mode_note": "visitor = public endpoints, no login (verified 2026-12-07). session = supplier endpoints with a saved login (login page is protected by Cloudflare Turnstile and does not work from an automated browser).",
-  "auth_mode": "visitor",
-
-  "tender_name": null,
-  "tender_id": null,
-  "name_match": "contains",
-
-  "paths": {
-    "db_path": "data/etimad.db",
-    "raw_dir": "data/raw",
-    "downloads_dir": "downloads",
-    "exports_dir": "exports",
-    "logs_dir": "logs",
-    "storage_state": ".session/storage_state.json"
-  },
-
-  "browser": {
-    "headless": true,
-    "channel": null
-  },
-
+  "_note": "Settings for the local page http://127.0.0.1:3900 (public visitor data from Etimad, no login).",
   "endpoints": {
     "verified": true,
-    "login_url": "https://login.etimad.sa/Account/Login?returnUrl=%2F",
     "login_host": "login.etimad.sa",
     "base_url": "https://tenders.etimad.sa",
     "allowed_host_suffix": "etimad.sa"
   },
-
+  "paths": {
+    "db_path": "data/etimad.db",
+    "logs_dir": "logs"
+  },
+  "browser": {
+    "headless": true,
+    "channel": null
+  },
   "headers": {
     "_verified": true,
     "X-Requested-With": "XMLHttpRequest",
     "Accept": "application/json, text/javascript, */*; q=0.01"
   },
-
-  "listing": {
-    "verified": true,
-    "_note": "path = public visitor listing (verified: same params, envelope data/totalCount/pageSize/currentPage). session_path = supplier listing, used only when auth_mode=session.",
-    "path": "/Tender/AllSupplierTendersForVisitorAsync",
-    "session_path": "/Tender/AllSupplierTendersAsync",
-    "page_param": "pageNumber",
-    "page_size_param": "PageSize",
-    "page_size": 24,
-    "_page_size_note": "The visitor page offers 6/12/18/24 per page; 24 means fewer requests.",
-    "publish_date_param": "PublishDateId",
-    "publish_date_id": 5,
-    "cache_buster_param": "_",
-    "extra_params": {},
-    "search_param": "MultipleSearch",
-    "referer_path": "/Tender/AllTendersForVisitor",
-    "sorted_newest_first": false,
-    "envelope_keys": ["data", "items", "result", "tenders", "Data", "Items", "Result"],
-    "total_count_keys": ["totalCount", "totalRecords", "recordsTotal", "total", "TotalCount"],
-    "page_count_keys": ["pageCount", "totalPages", "TotalPages", "PageCount"]
-  },
-
-  "field_map": {
-    "_note": "Candidate JSON keys per field, tried in order (case-insensitive). First key of each list verified on the visitor listing 2026-12-07.",
-    "tender_id": ["tenderId"],
-    "tender_id_string": ["tenderIdString"],
-    "tender_name": ["tenderName"],
-    "reference_number": ["referenceNumber", "tenderNumber"],
-    "agency": ["agencyName"],
-    "branch_name": ["branchName"],
-    "status_id": ["tenderStatusId", "statusId"],
-    "publish_date": ["submitionDate"],
-    "last_offer_date": ["lastOfferPresentationDate"],
-    "activity": ["tenderActivityName"],
-    "tender_type": ["tenderTypeName"],
-    "booklet_price": ["condetionalBookletPrice"],
-    "last_enquiries_date": ["lastEnqueriesDate"],
-    "is_ugr": ["isUGRP", "isUGR"],
-    "external_url": ["ugrpRfxUrl", "ugrpRFXUrl"]
-  },
-
-  "details": {
-    "verified": false,
-    "_note": "Each component has a mode (visitor|session); only components of the current auth_mode are used. visitor_page (verified URL) is the public details page. Session View Component parameter names were NOT observed.",
-    "filter_source": "listing",
-    "minimal_component": "visitor_page",
-    "referer_path": "/Tender/AllTendersForVisitor",
-    "components": {
-      "visitor_page":  {"mode": "visitor", "enabled": true,  "path": "/Tender/DetailsForVisitor",                 "params": {"STenderId": "{tender_id_string}"}},
-      "dates":         {"mode": "session", "enabled": true,  "path": "/Tender/GetTenderDatesViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
-      "relations":     {"mode": "session", "enabled": true,  "path": "/Tender/GetRelationsDetailsViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
-      "quantities":    {"mode": "session", "enabled": false, "path": "/Tender/GetQuantitiesTableViewComponent",     "params": {"tenderIdStr": "{tender_id_string}"}},
-      "attachments":   {"mode": "session", "enabled": true,  "path": "/Tender/GetAttachmentsViewComponent",         "params": {"tenderIdStr": "{tender_id_string}"}},
-      "news":          {"mode": "session", "enabled": false, "path": "/Tender/GetTenderNewsViewComponent",          "params": {"tenderIdStr": "{tender_id_string}"}},
-      "local_content": {"mode": "session", "enabled": false, "path": "/Tender/GetLocalContentDetailsViewComponent", "params": {"tenderIdStr": "{tender_id_string}"}}
-    }
-  },
-
-  "attachments": {
-    "verified": false,
-    "_note": "Attachments need a supplier session (auth_mode=session); they are skipped in visitor mode.",
-    "component": "attachments",
-    "max_download_mb": 100
-  },
-
   "live_search": {
     "verified": true,
     "_note": "Live search on Etimad from the web UI (verified 2026-12-07 from the visitor search form frmSearch). Nothing is stored until you press Save.",
     "path": "/Tender/AllSupplierTendersForVisitorAsync",
     "referer_path": "/Tender/AllTendersForVisitor",
     "default_publish_date_id": 5,
-    "page_sizes": [6, 12, 18, 24],
+    "page_sizes": [
+      6,
+      12,
+      18,
+      24
+    ],
     "delay_min_seconds": 2,
     "delay_max_seconds": 4,
     "max_page": 300,
     "max_save_per_request": 50,
     "lookups_ttl_hours": 24,
-    "fixed_params": {"IsSearch": "true", "Sort": "SubmitionDate", "SortDirection": "DESC"},
+    "fixed_params": {
+      "IsSearch": "true",
+      "Sort": "SubmitionDate",
+      "SortDirection": "DESC"
+    },
     "params": {
       "q": "MultipleSearch",
       "tender_number": "TenderNumber",
@@ -134,25 +62,6 @@
       "areas": "/Tender/GetAreasAsync"
     }
   },
-
-  "limits": {
-    "request_delay_min_seconds": 3,
-    "request_delay_max_seconds": 6,
-    "max_pages_per_run": 10,
-    "sync_pages": 5,
-    "sync_pages_per_keyword": 1,
-    "single_tender_max_pages": 20,
-    "max_detail_requests_per_run": 30,
-    "max_downloads_per_run": 20,
-    "retry_max_attempts": 2,
-    "retry_backoff_seconds": [30, 120],
-    "request_timeout_seconds": 60
-  },
-
-  "stop_markers": {
-    "captcha": ["g-recaptcha", "hcaptcha", "cf-turnstile", "challenges.cloudflare.com"]
-  },
-
   "ai_scan": {
     "_note": "«منافسات الذكاء الاصطناعي»: max_pages = أقصى صفحات (24 منافسة لكل صفحة) تُقرأ في الفحص الواحد. النتيجة تُحفظ cache_minutes دقيقة، وتفاصيل كل منافسة details_max_age_hours ساعة. default_publish_date_id 4 = منذ شهر. min_gap_seconds = أقل فاصل بين طلبات الفحص (اعتماد ردّت 429 على طلبات متتابعة أسرع). بعد 403/429 ننتظر block_cooldown_seconds مرة واحدة ثم نتوقف.",
     "max_pages": 60,
@@ -162,8 +71,115 @@
     "block_cooldown_seconds": 120,
     "default_publish_date_id": 4
   },
-
-  "export": {
-    "formats": ["csv", "xlsx"]
+  "listing": {
+    "_note": "How the visitor listing JSON is read (verified).",
+    "page_param": "pageNumber",
+    "page_size_param": "PageSize",
+    "cache_buster_param": "_",
+    "envelope_keys": [
+      "data",
+      "items",
+      "result",
+      "tenders",
+      "Data",
+      "Items",
+      "Result"
+    ],
+    "total_count_keys": [
+      "totalCount",
+      "totalRecords",
+      "recordsTotal",
+      "total",
+      "TotalCount"
+    ],
+    "page_count_keys": [
+      "pageCount",
+      "totalPages",
+      "TotalPages",
+      "PageCount"
+    ]
+  },
+  "field_map": {
+    "_note": "Candidate JSON keys per field, tried in order (case-insensitive). First key of each list verified on the visitor listing 2026-12-07.",
+    "tender_id": [
+      "tenderId"
+    ],
+    "tender_id_string": [
+      "tenderIdString"
+    ],
+    "tender_name": [
+      "tenderName"
+    ],
+    "reference_number": [
+      "referenceNumber",
+      "tenderNumber"
+    ],
+    "agency": [
+      "agencyName"
+    ],
+    "branch_name": [
+      "branchName"
+    ],
+    "status_id": [
+      "tenderStatusId",
+      "statusId"
+    ],
+    "publish_date": [
+      "submitionDate"
+    ],
+    "last_offer_date": [
+      "lastOfferPresentationDate"
+    ],
+    "activity": [
+      "tenderActivityName"
+    ],
+    "tender_type": [
+      "tenderTypeName"
+    ],
+    "booklet_price": [
+      "condetionalBookletPrice"
+    ],
+    "last_enquiries_date": [
+      "lastEnqueriesDate"
+    ],
+    "is_ugr": [
+      "isUGRP",
+      "isUGR"
+    ],
+    "external_url": [
+      "ugrpRfxUrl",
+      "ugrpRFXUrl"
+    ]
+  },
+  "details": {
+    "_note": "DetailsForVisitor: the public details page of one tender (purpose, guarantees...). Verified 2026-12-08.",
+    "referer_path": "/Tender/AllTendersForVisitor",
+    "components": {
+      "visitor_page": {
+        "path": "/Tender/DetailsForVisitor",
+        "params": {
+          "STenderId": "{tender_id_string}"
+        }
+      }
+    }
+  },
+  "limits": {
+    "request_delay_min_seconds": 3,
+    "request_delay_max_seconds": 6,
+    "max_detail_requests_per_run": 30,
+    "retry_max_attempts": 2,
+    "retry_backoff_seconds": [
+      30,
+      120
+    ],
+    "request_timeout_seconds": 60
+  },
+  "stop_markers": {
+    "captcha": [
+      "g-recaptcha",
+      "hcaptcha",
+      "cf-turnstile",
+      "challenges.cloudflare.com"
+    ]
   }
 }

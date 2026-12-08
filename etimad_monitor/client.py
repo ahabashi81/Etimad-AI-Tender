@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
-from typing import Any, Callable, Iterator
+from typing import Any, Callable
 
 from etimad_monitor.config import Settings
 from etimad_monitor.http import (
@@ -109,37 +109,6 @@ class EtimadClient:
         return self.settings.base_url + "/" + path.lstrip("/")
 
     # -------------------------------------------------------------- listing
-    def listing_params(self, page_number: int, search_text: str | None = None) -> dict[str, Any]:
-        cfg = self.settings.section("listing")
-        params: dict[str, Any] = {}
-        if cfg.get("page_size_param"):
-            params[cfg["page_size_param"]] = cfg.get("page_size", 6)
-        if cfg.get("publish_date_param") and cfg.get("publish_date_id") is not None:
-            params[cfg["publish_date_param"]] = cfg["publish_date_id"]
-        params[cfg.get("page_param", "pageNumber")] = page_number
-        params.update(cfg.get("extra_params") or {})
-        if search_text and cfg.get("search_param"):
-            params[cfg["search_param"]] = search_text
-        if cfg.get("cache_buster_param"):
-            params[cfg["cache_buster_param"]] = self._clock_ms()
-        return params
-
-    @property
-    def supports_server_search(self) -> bool:
-        return bool(self.settings.get("listing.search_param"))
-
-    def fetch_listing_raw(self, page_number: int, search_text: str | None = None) -> HttpResponse:
-        cfg = self.settings.section("listing")
-        path = cfg.get("path", "/Tender/AllSupplierTendersForVisitorAsync")
-        if self.settings.auth_mode == "session" and cfg.get("session_path"):
-            path = cfg["session_path"]
-        return self.get(
-            self.url(path),
-            self.listing_params(page_number, search_text),
-            expect="json",
-            referer=self._referer("listing"),
-        )
-
     def parse_listing_response(self, resp: HttpResponse, page_number: int) -> ListingPage:
         cfg = self.settings.section("listing")
         try:
@@ -153,21 +122,6 @@ class EtimadClient:
             )
         except ParseError as exc:
             raise UnexpectedResponseError(str(exc)) from exc
-
-    def fetch_listing_page(self, page_number: int, search_text: str | None = None) -> ListingPage:
-        return self.parse_listing_response(self.fetch_listing_raw(page_number, search_text), page_number)
-
-    def iter_listing(self, max_pages: int, search_text: str | None = None, start_page: int = 1) -> Iterator[ListingPage]:
-        page_size = int(self.settings.get("listing.page_size", 6) or 6)
-        for page_number in range(start_page, start_page + max_pages):
-            page = self.fetch_listing_page(page_number, search_text)
-            yield page
-            if not page.tenders:
-                return
-            if page.page_count is not None and page_number >= page.page_count:
-                return
-            if page.total_count is not None and page_number * page_size >= page.total_count:
-                return
 
     # ------------------------------------------------------- detail components
     def component_request(self, name: str, tender: Tender) -> tuple[str, dict[str, Any]]:
@@ -185,10 +139,6 @@ class EtimadClient:
     def fetch_component(self, name: str, tender: Tender) -> HttpResponse:
         url, params = self.component_request(name, tender)
         return self.get(url, params, expect="html", referer=self._referer("details"))
-
-    # -------------------------------------------------------------- download
-    def download(self, url: str, referer: str | None = None) -> HttpResponse:
-        return self.get(url, None, expect="binary", follow_redirects=True, referer=referer)
 
 
 __all__ = [

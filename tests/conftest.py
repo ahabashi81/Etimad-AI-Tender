@@ -19,19 +19,9 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 @pytest.fixture
 def settings(tmp_path):
-    """Session-mode settings (supplier endpoints, local name filtering). Visitor tests override auth_mode."""
     return load_settings(
         overrides={
-            "auth_mode": "session",
-            "listing": {"search_param": None, "page_size": 6},
-            "paths": {
-                "db_path": str(tmp_path / "etimad.db"),
-                "raw_dir": str(tmp_path / "raw"),
-                "downloads_dir": str(tmp_path / "downloads"),
-                "exports_dir": str(tmp_path / "exports"),
-                "logs_dir": str(tmp_path / "logs"),
-                "storage_state": str(tmp_path / "state.json"),
-            },
+            "paths": {"db_path": str(tmp_path / "etimad.db"), "logs_dir": str(tmp_path / "logs")},
             "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
         }
     )

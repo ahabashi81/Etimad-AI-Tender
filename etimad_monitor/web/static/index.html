@@ -21,10 +21,6 @@
   .card h2 { font-size: 15px; margin: 0 0 12px; }
   .grid2 { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; }
   @media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-  .stat { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
-  .stat .v { font-size: 24px; font-weight: 600; }
-  .stat .l { color: var(--muted); font-size: 12px; margin-top: 2px; }
   .chip { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; }
   .ok { background: var(--accent-soft); color: var(--accent); }
   .warn { background: var(--warn-soft); color: var(--warn); }
@@ -41,9 +37,6 @@
   button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--text); padding: 8px 14px; border-radius: 8px; cursor: pointer; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
   button:disabled { opacity: .55; cursor: not-allowed; }
-  .log { background: #11161d; color: #d6dde6; border-radius: 8px; padding: 10px 12px; height: 260px; overflow: auto; font: 12.5px/1.7 "Segoe UI", Tahoma, sans-serif; direction: ltr; text-align: left; white-space: pre-wrap; }
-  .log div { unicode-bidi: plaintext; }
-  .log .WARNING { color: #f2c46d; } .log .ERROR { color: #ff8a80; }
   table { width: 100%; border-collapse: collapse; }
   th, td { text-align: right; padding: 9px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
   th { font-size: 12px; color: var(--muted); font-weight: 600; }
@@ -51,18 +44,7 @@
   .muted { color: var(--muted); } .small { font-size: 12px; }
   .kw { display: inline-block; background: var(--info-soft); color: #1a4fa0; border-radius: 6px; padding: 1px 7px; margin: 1px; font-size: 12px; }
   .empty { text-align: center; color: var(--muted); padding: 28px 0; }
-  dialog { border: none; border-radius: 12px; width: min(920px, 94vw); max-height: 88vh; padding: 0; }
-  dialog::backdrop { background: rgba(10, 15, 25, .45); }
-  .dlg-head { display: flex; align-items: start; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
-  .dlg-head h3 { margin: 0; font-size: 16px; flex: 1; }
-  .dlg-body { padding: 16px 18px; display: grid; gap: 14px; }
-  .kv { display: grid; grid-template-columns: 150px 1fr; gap: 6px 12px; font-size: 13px; }
-  .kv div:nth-child(odd) { color: var(--muted); }
-  pre.detail { background: var(--bg); border-radius: 8px; padding: 10px; white-space: pre-wrap; max-height: 220px; overflow: auto; margin: 6px 0 0; font-family: inherit; font-size: 13px; }
-  details summary { cursor: pointer; font-weight: 600; }
   a { color: var(--accent); }
-  .tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-  .tabs button.active { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
   nav.views { display: flex; gap: 4px; }
   nav.views button { border: none; background: transparent; padding: 8px 14px; border-radius: 8px; font-weight: 600; color: var(--muted); }
   nav.views button.active { background: var(--accent-soft); color: var(--accent); }
@@ -71,23 +53,6 @@
   .filters { position: sticky; top: 76px; display: grid; gap: 12px; }
   .results-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .results-bar .count { font-weight: 600; flex: 1; }
-  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
-  .tcard { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: grid; gap: 8px; align-content: start; }
-  .tcard:hover { border-color: #c9d2dc; }
-  .tcard .name { font-weight: 600; font-size: 15px; line-height: 1.5; color: var(--text); text-decoration: none; }
-  .tcard .name:hover { color: var(--accent); text-decoration: underline; }
-  .tcard .meta { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 12.5px; }
-  .tcard .meta span:nth-child(odd) { color: var(--muted); }
-  .tcard .top { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .tcard .name { white-space: normal; overflow-wrap: anywhere; }
-  .tcard .purpose { font-size: 13px; line-height: 1.7; background: #f7f9fb; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; white-space: pre-wrap; }
-  .tcard .purpose b { display: block; font-size: 12px; color: var(--muted); margin-bottom: 2px; }
-  .tcard .purpose.na { color: var(--muted); font-size: 12px; }
-  .tcard .actions { display: flex; gap: 8px; margin-top: 4px; }
-  .tcard .actions a, .tcard .actions button { font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: #fff; text-decoration: none; color: var(--text); cursor: pointer; }
-  .tcard .actions a.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .tcard.picked { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-  .tcard .pick { display: inline-flex; gap: 6px; align-items: center; margin: 0; color: var(--text); font-size: 13px; cursor: pointer; }
   .savebar { position: sticky; top: 64px; z-index: 4; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
   .savebar .count { font-weight: 600; flex: 1; }
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
@@ -157,9 +122,8 @@
     <button data-view="live" class="active">المنافسات</button>
     <button data-view="browse">المحفوظة <span id="saved-count" class="small"></span></button>
     <button data-view="taxonomy">تصنيفات الذكاء الاصطناعي</button>
-    <button data-view="monitor">المراقبة والتشغيل</button>
   </nav>
-  <span id="session-chip" class="chip warn">...</span>
+  <span class="chip ok">بيانات عامة من اعتماد · بدون تسجيل دخول</span>
 </header>
 
 <main id="view-live">
@@ -270,85 +234,15 @@
           <option value="score">الأعلى مطابقة</option>
         </select>
       </div>
-      <div class="cards" id="b-cards"></div>
+      <div class="tlist" id="b-cards"></div>
       <div class="pager" id="b-pager"></div>
     </section>
   </div>
 </main>
 
-<main id="view-monitor" hidden>
-  <div id="banners"></div>
-
-  <section class="stats" id="stats"></section>
-
-  <div class="grid2">
-    <section class="card">
-      <h2>تشغيل</h2>
-      <div class="row">
-        <div><label>اسم المنافسة (اختياري)</label><input type="text" id="tender-name" placeholder="مثال: منصة الذكاء الاصطناعي"></div>
-      </div>
-      <div class="row" style="margin-top:10px">
-        <div><label>أو رقم المنافسة (tenderId / tenderIdString)</label><input type="text" id="tender-id" dir="ltr"></div>
-        <div style="max-width:170px"><label>طريقة المطابقة</label>
-          <select id="name-match"><option value="contains">يحتوي (contains)</option><option value="exact">مطابق تمامًا (exact)</option></select></div>
-        <div style="max-width:110px"><label>أقصى صفحات</label><input type="text" id="max-pages" dir="ltr" placeholder="افتراضي"></div>
-      </div>
-      <div class="checks">
-        <label><input type="checkbox" id="opt-details" checked> جلب التفاصيل</label>
-        <label><input type="checkbox" id="opt-download" checked> تنزيل المرفقات</label>
-        <label><input type="checkbox" id="opt-force"> إعادة الجلب (force)</label>
-      </div>
-      <div class="row" style="align-items:center">
-        <button class="primary" id="btn-run">تشغيل</button>
-        <button id="btn-discover" title="يحفظ الردود الخام بعد حجب الأسرار في data/raw">فحص البيانات (discover)</button>
-        <span class="small muted" id="run-hint">بدون اسم أو رقم: دورة مراقبة كاملة بالكلمات المفتاحية.</span>
-      </div>
-      <div id="job-box" style="margin-top:12px"></div>
-    </section>
-
-    <section class="card">
-      <h2>السجل المباشر</h2>
-      <div class="log" id="log"></div>
-    </section>
-  </div>
-
-  <section class="card">
-    <div class="row" style="margin-bottom:12px; align-items:center">
-      <h2 style="margin:0; flex:0 0 auto">المنافسات</h2>
-      <div class="tabs" style="margin:0 12px 0 0; flex:0 0 auto">
-        <button data-scope="selected" class="active">المطابقة</button>
-        <button data-scope="all">الكل</button>
-      </div>
-      <div><input type="text" id="search" placeholder="بحث باسم المنافسة..."></div>
-      <div style="flex:0 0 auto"><button id="btn-export">تصدير Excel</button></div>
-    </div>
-    <table>
-      <thead><tr><th>المنافسة</th><th>الجهة</th><th>الكلمات المطابقة</th><th>التقييم</th><th>اختيرت بواسطة</th><th>آخر ظهور</th></tr></thead>
-      <tbody id="tenders"></tbody>
-    </table>
-  </section>
-
-  <div class="grid2">
-    <section class="card">
-      <h2>تجربة الكلمات المفتاحية</h2>
-      <textarea id="kw-text" placeholder="الصق عنوان أو وصف منافسة..."></textarea>
-      <div class="row" style="margin-top:8px; align-items:center"><button id="btn-kw">فحص</button><span id="kw-result" class="small"></span></div>
-    </section>
-    <section class="card">
-      <h2>آخر التشغيلات</h2>
-      <table><thead><tr><th>الوقت</th><th>النوع</th><th>الهدف</th><th>الحالة</th><th>مختارة</th><th>طلبات</th></tr></thead>
-        <tbody id="runs"></tbody></table>
-    </section>
-  </div>
-</main>
-
-<dialog id="dlg"><div class="dlg-head"><h3 id="dlg-title"></h3><button onclick="dlg.close()">إغلاق</button></div><div class="dlg-body" id="dlg-body"></div></dialog>
-
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmt = (iso) => iso ? new Date(iso).toLocaleString("ar-SA-u-nu-latn", {dateStyle: "short", timeStyle: "short"}) : "—";
-let scope = "selected", lastLogId = 0, jobRunning = false;
 
 async function api(path, opts = {}) {
   const res = await fetch(path, {headers: {"Content-Type": "application/json"}, ...opts});
@@ -360,168 +254,10 @@ async function api(path, opts = {}) {
   return res;
 }
 
-const STATUS_AR = {ok: ["تم", "ok"], limit: ["وصل الحد", "warn"], not_found: ["لم توجد", "warn"], stopped: ["توقف", "bad"], failed: ["فشل", "bad"], running: ["يعمل", "info"]};
-const statusChip = (s) => { const [t, c] = STATUS_AR[s] || [s, "info"]; return `<span class="chip ${c}">${esc(t)}</span>`; };
-const SEL_AR = {tender_name: "اسم المنافسة", tender_id: "رقم المنافسة", keywords: "الكلمات المفتاحية"};
-const selText = (s) => !s ? "—" : (SEL_AR[s] || (s.startsWith("detail:") ? "نص التفاصيل" : s));
-const REC_AR = {pursue: ["مناسبة", "ok"], review: ["للمراجعة", "warn"], ignore: ["غير مناسبة", "info"]};
-
-async function loadStatus() {
-  const s = await (await api("/api/status")).json();
-  const chip = $("session-chip");
-  const visitor = s.auth_mode !== "session";
-  if (visitor) { chip.className = "chip ok"; chip.textContent = "وضع الزائر: بيانات عامة بدون تسجيل دخول"; }
-  else if (s.session.exists) { chip.className = "chip ok"; chip.textContent = "الجلسة محفوظة · " + fmt(s.session.saved_at); }
-  else { chip.className = "chip bad"; chip.textContent = "لا توجد جلسة: سجّل الدخول"; }
-
-  const banners = [];
-  if (visitor) banners.push(`<div class="banner info">وضع الزائر: القائمة والبحث بالاسم وصفحة التفاصيل من الواجهات العامة لاعتماد. تنزيل المرفقات يحتاج حساب مورد (auth_mode=session).</div>`);
-  if (!visitor && !s.session.exists) banners.push(`<div class="banner bad">لا توجد جلسة محفوظة. نفّذ على جهازك: <code dir="ltr">.\\.venv\\Scripts\\python -m etimad_monitor --browser-channel msedge login</code> ثم حدّث الصفحة.</div>`);
-  if (s.unverified.length) banners.push(`<div class="banner warn">إعدادات لم يتم التحقق منها بعد: <b dir="ltr">${esc(s.unverified.join(", "))}</b>. ابدأ بزر «فحص البيانات» وأرسل النتائج لتصحيح الإعدادات.</div>`);
-  if (!s.server_search) banners.push(`<div class="banner info">البحث باسم المنافسة يتم محليًا داخل الصفحات لأن معامل البحث في الخادم لم يُتحقق منه بعد.</div>`);
-  $("banners").innerHTML = banners.join("<div style='height:8px'></div>");
-
-  const c = s.counts, a = s.attachments;
-  const stats = [
-    [c.seen, "منافسات تمت رؤيتها"], [c.matched, "مطابقة للكلمات"], [c.selected, "مختارة"],
-    [a.downloaded || 0, "مرفقات منزّلة"], [a.needs_manual_action || 0, "مرفقات تحتاج إجراء يدوي"],
-    [s.last_run ? STATUS_AR[s.last_run.status]?.[0] || s.last_run.status : "—", "آخر تشغيل " + (s.last_run ? fmt(s.last_run.started_at) : "")],
-  ];
-  $("stats").innerHTML = stats.map(([v, l]) => `<div class="stat"><div class="v">${esc(v)}</div><div class="l">${esc(l)}</div></div>`).join("");
-  if (s.default_tender_name && !$("tender-name").value) $("tender-name").value = s.default_tender_name;
-  renderJob(s.job);
-}
-
-function renderJob(job) {
-  jobRunning = !!job && job.status === "running";
-  $("btn-run").disabled = $("btn-discover").disabled = jobRunning;
-  if (!job) { $("job-box").innerHTML = ""; return; }
-  let html = `<div class="banner ${job.status === "failed" ? "bad" : job.status === "running" ? "info" : "ok"}">`;
-  html += job.status === "running" ? `جاري ${job.kind === "discover" ? "الفحص" : "التشغيل"}... ` : (job.status === "failed" ? "فشل: " + esc(job.error) : "انتهى ");
-  const r = job.result;
-  if (r && job.kind === "run") {
-    html += `${statusChip(r.status)} · صفحات ${r.pages} · منافسات ${r.seen} · مختارة ${r.selected.length} · تفاصيل ${r.details_fetched} · تنزيلات ${esc(JSON.stringify(r.downloads))}`;
-    if (r.selected.length) html += "<br>" + r.selected.map(x => `<a href="#" onclick="openTender('${esc(x.tender_id)}');return false">${esc(x.tender_name || x.tender_id)}</a>`).join(" · ");
-    if (r.warnings.length) html += "<br><span class='small'>" + r.warnings.map(esc).join("<br>") + "</span>";
-    if (r.error) html += "<br><span class='small'>" + esc(r.error) + "</span>";
-  }
-  if (r && job.kind === "discover") html += `الملفات في <code dir="ltr">${esc(r.output_dir)}</code>`;
-  $("job-box").innerHTML = html + "</div>";
-}
-
-async function pollLogs() {
-  const rows = await (await api("/api/logs?after_id=" + lastLogId)).json();
-  if (!rows.length) return;
-  const box = $("log");
-  for (const r of rows) {
-    lastLogId = r.id;
-    const line = document.createElement("div");
-    line.className = r.level;
-    line.textContent = `${r.ts.slice(11, 19)} ${r.level.padEnd(7)} [${r.stage}] ${r.tender_name ? "«" + r.tender_name + "» " : ""}${r.message}`;
-    box.appendChild(line);
-  }
-  box.scrollTop = box.scrollHeight;
-}
-
-async function loadTenders() {
-  const q = $("search").value.trim();
-  const rows = await (await api(`/api/tenders?scope=${scope}` + (q ? "&q=" + encodeURIComponent(q) : ""))).json();
-  $("tenders").innerHTML = rows.length ? rows.map(t => {
-    const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k.term)}</span>`).join("");
-    const rec = REC_AR[t.recommendation];
-    return `<tr onclick="openTender('${esc(t.tender_id)}')">
-      <td><b>${esc(t.tender_name || "(لا يوجد عنوان في القائمة)")}</b><div class="small muted" dir="ltr" style="text-align:right">${esc(t.tender_id)}${t.is_ugr ? " · UGR" : ""}</div></td>
-      <td>${esc(t.agency || t.branch_name || "—")}</td>
-      <td>${kws || "—"}</td>
-      <td>${rec ? `<span class="chip ${rec[1]}">${rec[0]}</span>` : ""} <span class="small muted">${t.match_score ?? 0}</span></td>
-      <td>${esc(selText(t.selected_by))}</td>
-      <td class="small">${fmt(t.last_seen)}</td></tr>`;
-  }).join("") : `<tr><td colspan="6" class="empty">لا توجد منافسات بعد. شغّل دورة أو جرّب منافسة باسمها.</td></tr>`;
-}
-
-async function loadRuns() {
-  const rows = await (await api("/api/runs")).json();
-  $("runs").innerHTML = rows.length ? rows.map(r => `<tr style="cursor:default"><td class="small">${fmt(r.started_at)}</td><td>${r.mode === "single" ? "منافسة واحدة" : "مراقبة"}</td>
-    <td class="small">${esc(r.target || "—")}</td><td>${statusChip(r.status)}</td><td>${r.tenders_selected}</td><td>${r.requests}</td></tr>`).join("")
-    : `<tr><td colspan="6" class="empty">لا توجد تشغيلات</td></tr>`;
-}
-
-async function openTender(id) {
-  const t = await (await api("/api/tenders/" + encodeURIComponent(id))).json();
-  $("dlg-title").textContent = t.tender_name || t.tender_id;
-  const kv = [["رقم المنافسة", t.tender_id], ["tenderIdString", t.tender_id_string], ["الرقم المرجعي", t.reference_number], ["الجهة", t.agency],
-    ["الفرع", t.branch_name], ["النشاط", t.activity], ["تاريخ النشر", t.publish_date], ["آخر موعد للعروض", t.last_offer_date],
-    ["الحالة", t.status_id], ["اختيرت بواسطة", selText(t.selected_by)], ["التقييم", `${t.match_score} (${t.category || "—"} / ${t.recommendation || "—"})`],
-    ["مرحلة المطابقة", t.match_stage], ["منصة خارجية UGR", t.is_ugr ? (t.external_url || "نعم") : "لا"], ["أول ظهور", fmt(t.first_seen)]];
-  let html = `<div class="kv">${kv.map(([k, v]) => `<div>${esc(k)}</div><div>${esc(v ?? "—")}</div>`).join("")}</div>`;
-  if ((t.matched_keywords || []).length) html += `<div><b>الكلمات المطابقة:</b> ${t.matched_keywords.map(k => `<span class="kw">${esc(k.term)} · ${esc(k.field)}</span>`).join("")}</div>`;
-  html += `<div><b>المرفقات</b>` + (t.attachments.length ? `<table style="margin-top:6px"><thead><tr><th>الملف</th><th>الحالة</th><th>الحجم</th></tr></thead><tbody>` +
-    t.attachments.map(a => `<tr style="cursor:default"><td>${a.status === "downloaded" ? `<a href="/api/attachments/${a.id}/file">${esc(a.filename)}</a>` : esc(a.filename)}${a.error ? `<div class="small muted">${esc(a.error)}</div>` : ""}</td>
-      <td>${esc({downloaded: "منزّل", needs_manual_action: "يحتاج إجراء يدوي", blocked_host: "رابط خارجي", failed: "فشل", too_large: "كبير جدًا"}[a.status] || a.status)}</td>
-      <td class="small">${a.size_bytes ? (a.size_bytes < 1024 ? a.size_bytes + " B" : (a.size_bytes / 1024).toFixed(0) + " KB") : "—"}</td></tr>`).join("") + `</tbody></table>` : `<div class="muted small">لا توجد مرفقات مسجلة.</div>`) + `</div>`;
-  html += t.details.length ? t.details.map(d => `<details><summary>${esc(d.component)} <span class="small muted">HTTP ${d.status_code} · ${fmt(d.fetched_at)}</span></summary><pre class="detail">${esc(d.text || "(فارغ)")}</pre></details>`).join("")
-    : `<div class="muted small">لم تُجلب التفاصيل بعد.</div>`;
-  if (t.raw_listing) html += `<details><summary>بيانات القائمة الخام</summary><pre class="detail" dir="ltr" style="text-align:left">${esc(JSON.stringify(t.raw_listing, null, 2))}</pre></details>`;
-  html += `<div class="row"><button onclick="runFor('${esc(t.tender_id_string || t.tender_id)}')">إعادة تشغيل هذه المنافسة</button>
-    <button onclick="exportFor('${esc(t.tender_id)}')">تصدير هذه المنافسة</button></div>`;
-  $("dlg-body").innerHTML = html;
-  $("dlg").showModal();
-}
-
-async function startJob(kind, extra = {}) {
-  const maxPages = parseInt($("max-pages").value, 10);
-  const body = {kind, tender_name: $("tender-name").value.trim() || null, tender_id: $("tender-id").value.trim() || null,
-    name_match: $("name-match").value, fetch_details: $("opt-details").checked, download: $("opt-download").checked,
-    force: $("opt-force").checked, max_pages: Number.isFinite(maxPages) ? maxPages : null, ...extra};
-  try {
-    const job = await (await api("/api/jobs", {method: "POST", body: JSON.stringify(body)})).json();
-    renderJob(job);
-  } catch (e) { alert(e.message); }
-}
-
-function runFor(id) { $("dlg").close(); startJob("run", {tender_name: null, tender_id: id}); }
-
-async function download(body) {
-  try {
-    const res = await api("/api/export", {method: "POST", body: JSON.stringify(body)});
-    const blob = await res.blob();
-    const name = (res.headers.get("content-disposition") || "").match(/filename\*?=(?:UTF-8'')?"?([^";]+)/)?.[1] || "export.xlsx";
-    const a = Object.assign(document.createElement("a"), {href: URL.createObjectURL(blob), download: decodeURIComponent(name)});
-    a.click(); URL.revokeObjectURL(a.href);
-  } catch (e) { alert(e.message); }
-}
-function exportFor(id) { download({tender_id: id, format: "xlsx"}); }
-
-$("btn-run").onclick = () => startJob("run");
-$("btn-discover").onclick = () => startJob("discover");
-$("btn-export").onclick = () => { const q = $("search").value.trim(); download({tender_name: q || null, all: scope === "all", format: "xlsx"}); };
-$("btn-kw").onclick = async () => {
-  const r = await (await api("/api/keywords/check", {method: "POST", body: JSON.stringify({text: $("kw-text").value})})).json();
-  $("kw-result").innerHTML = `${r.matched ? '<span class="chip ok">مطابقة</span>' : '<span class="chip warn">غير مطابقة</span>'} النتيجة ${r.score} ` + r.hits.map(h => `<span class="kw">${esc(h.term)}</span>`).join("");
-};
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".tabs button").forEach(x => x.classList.remove("active"));
-  b.classList.add("active"); scope = b.dataset.scope; loadTenders();
-});
-let searchTimer; $("search").oninput = () => { clearTimeout(searchTimer); searchTimer = setTimeout(loadTenders, 300); };
-$("tender-name").oninput = $("tender-id").oninput = () => {
-  const single = $("tender-name").value.trim() || $("tender-id").value.trim();
-  $("run-hint").textContent = single ? "اختبار منافسة واحدة: قائمة ← تفاصيل ← مرفقات ← قاعدة البيانات." : "بدون اسم أو رقم: دورة مراقبة كاملة بالكلمات المفتاحية.";
-};
 
 // ------------------------------------------------------------------ browse
 let bPage = 1;
 const BPS = 24;
-const dateOnly = (v) => v ? String(v).slice(0, 10) : "—";
-const money = (v) => { const n = parseFloat(v); return !v ? "—" : (n === 0 ? "مجانا" : n.toLocaleString("en-US") + " ريال"); };
-function remaining(deadline) {
-  if (!deadline) return "";
-  const ms = new Date(deadline) - new Date();
-  if (ms < 0) return '<span class="chip bad">انتهى</span>';
-  const days = Math.floor(ms / 86400000), hours = Math.floor(ms % 86400000 / 3600000);
-  const cls = days < 3 ? "bad" : days < 7 ? "warn" : "ok";
-  return `<span class="chip ${cls}">متبقٍ ${days} يوم ${hours} ساعة</span>`;
-}
 function browseQuery() {
   const p = new URLSearchParams({page: bPage, page_size: BPS, sort: $("b-sort").value, saved_only: true,
     open_only: $("f-open").checked, matched_only: $("f-matched").checked});
@@ -545,27 +281,8 @@ async function loadBrowse() {
 }
 function renderBrowse(r) {
   $("b-count").textContent = `${r.total.toLocaleString("en-US")} منافسة محفوظة`;
-  $("b-cards").innerHTML = r.items.length ? r.items.map(t => {
-    const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k.term)}</span>`).join("");
-    const link = t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : "";
-    return `<article class="tcard">
-      <div class="top">${t.tender_type ? `<span class="chip info">${esc(t.tender_type)}</span>` : ""}${remaining(t.last_offer_date)}${t.matched ? '<span class="chip ok">مطابقة</span>' : ""}</div>
-      ${nameHtml(t)}
-      ${purposeHtml(t)}
-      <div class="meta">
-        <span>الجهة</span><span>${esc(t.agency || t.branch_name || "—")}</span>
-        <span>النشاط</span><span>${esc(t.activity || "—")}</span>
-        <span>الرقم المرجعي</span><span dir="ltr" style="text-align:right">${esc(t.reference_number || "—")}</span>
-        <span>تاريخ النشر</span><span>${dateOnly(t.publish_date)}</span>
-        <span>آخر موعد للاستفسارات</span><span>${dateOnly(t.last_enquiries_date)}</span>
-        <span>آخر موعد للعروض</span><span>${t.last_offer_date ? esc(String(t.last_offer_date).slice(0, 16).replace("T", " ")) : "—"}</span>
-        <span>قيمة الكراسة</span><span>${money(t.booklet_price)}</span>
-      </div>
-      ${kws ? `<div>${kws}</div>` : ""}
-      <div class="actions">${link}${purposeButton(t)}<button onclick="openTender('${esc(t.tender_id)}')">التفاصيل</button>
-        <button onclick="unsave('${esc(t.tender_id)}')">إزالة من المحفوظة</button></div>
-    </article>`;
-  }).join("") : `<div class="card empty" style="grid-column:1/-1">لا توجد منافسات محفوظة بهذه الفلاتر. ابحث في «بحث في اعتماد» واحفظ ما يهمك.</div>`;
+  $("b-cards").innerHTML = r.items.length ? r.items.map(t => tenderCard(t, "saved")).join("")
+    : `<div class="card empty">لا توجد منافسات محفوظة بهذه الفلاتر. احفظ ما يهمك من صفحة «المنافسات».</div>`;
   const pages = Math.max(1, Math.ceil(r.total / BPS));
   $("b-pager").innerHTML = pages > 1 ? `<button ${bPage <= 1 ? "disabled" : ""} onclick="bGo(${bPage - 1})">السابق</button>
     <span class="small muted">صفحة ${bPage} من ${pages}</span>
@@ -591,7 +308,7 @@ $("f-reset").onclick = () => {
 };
 document.querySelectorAll("nav.views button").forEach(b => b.onclick = () => {
   document.querySelectorAll("nav.views button").forEach(x => x.classList.toggle("active", x === b));
-  for (const v of ["live", "browse", "taxonomy", "monitor"]) $("view-" + v).hidden = b.dataset.view !== v;
+  for (const v of ["live", "browse", "taxonomy"]) $("view-" + v).hidden = b.dataset.view !== v;
   if (b.dataset.view === "browse") { loadFacets(); loadBrowse(); }
   if (b.dataset.view === "taxonomy") loadTaxonomy();
 });
@@ -611,25 +328,6 @@ function detailsOf(t) {
   const s = summaries.get(t.tender_id);
   if (s && s !== "loading") return s;
   return t.details || null;
-}
-// used by the «المحفوظة» cards
-function nameHtml(t) {
-  const n = esc(fullName(t));
-  const cut = t.is_ugr && !t.full_name ? ' <span class="small muted" title="اعتماد يرسل اسم منافسات المنصات الخارجية مختصرًا">(الاسم مختصر من المصدر)</span>' : "";
-  return (t.etimad_url ? `<a class="name" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">${n}</a>` : `<span class="name">${n}</span>`) + cut;
-}
-function purposeHtml(t) {
-  const s = summaries.get(t.tender_id);
-  const text = (s && s.purpose) || t.purpose;
-  if (text) return `<div class="purpose"><b>الغرض من المنافسة</b>${esc(text)}</div>`;
-  if (s === "loading") return `<div class="purpose na">جارٍ جلب الغرض من المنافسة…</div>`;
-  if (s && !s.available) return `<div class="purpose na">${esc(s.reason || "الغرض غير متاح")}</div>`;
-  if (s && s.available) return `<div class="purpose na">لا يوجد «الغرض من المنافسة» في صفحة التفاصيل</div>`;
-  if (t.is_ugr) return `<div class="purpose na">الغرض غير متاح للزوار (منصة خارجية)</div>`;
-  return "";
-}
-function purposeButton(t) {
-  return (t.purpose || summaries.has(t.tender_id) || t.is_ugr) ? "" : `<button onclick="loadPurpose('${esc(t.tender_id)}')">عرض الغرض من المنافسة</button>`;
 }
 function rerenderCards() { renderLive(); if (lastBrowse) renderBrowse(lastBrowse); }
 async function loadPurpose(id, quiet = false) {
@@ -796,7 +494,7 @@ function purposeCell(t, d) {
   if (d) return '<span class="na">لا يوجد</span>';
   return `<span class="na">لم يُحمَّل بعد · <a href="#" onclick="loadPurpose('${esc(t.tender_id)}');return false">تحميل</a></span>`;
 }
-function tenderCard(t) {
+function tenderCard(t, mode = "live") {
   const d = detailsOf(t);
   const isPicked = picked.has(t.tender_id);
   const name = esc(fullName(t));
@@ -809,7 +507,7 @@ function tenderCard(t) {
   return `<article class="tc ${isPicked ? "picked" : ""}">
     <div class="tc-main">
       <div class="tc-top">
-        ${t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
+        ${mode === "saved" ? "" : t.saved ? '<span class="chip ok">محفوظة</span>' : `<label class="pick"><input type="checkbox" ${isPicked ? "checked" : ""} onchange="togglePick('${esc(t.tender_id)}', this.checked)"> اختيار</label>`}
         <span class="grow"></span>
         ${t.is_ugr ? '<span class="chip warn">منصة خارجية</span>' : ""}
         ${type ? `<span class="chip ok">${esc(type)}</span>` : ""}
@@ -838,7 +536,8 @@ function tenderCard(t) {
     <div class="tc-actions">
       ${t.etimad_url ? `<a class="open" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}
       <button class="crm" onclick="sendToCrm(['${esc(t.tender_id)}'])">إضافة إلى CRM</button>
-      <button class="save" ${t.saved ? "disabled" : ""} onclick="saveTenders(['${esc(t.tender_id)}'])">${t.saved ? "محفوظة" : "حفظ المنافسة"}</button>
+      ${mode === "saved" ? `<button class="save" onclick="unsave('${esc(t.tender_id)}')">إزالة من المحفوظة</button>`
+        : `<button class="save" ${t.saved ? "disabled" : ""} onclick="saveTenders(['${esc(t.tender_id)}'])">${t.saved ? "محفوظة" : "حفظ المنافسة"}</button>`}
     </div>
   </article>`;
 }
@@ -992,18 +691,10 @@ $("tx-check").onclick = async () => {
   $("tx-check-res").innerHTML = r.matches.length ? r.matches.map(m => `<span class="kw">${esc(m.term)}</span> <span class="muted">${esc(m.category)}</span>`).join(" · ") : '<span class="muted">لا توجد كلمة مطابقة</span>';
 };
 
-async function refresh() {
-  const wasRunning = jobRunning;
-  try { await Promise.all([loadStatus(), pollLogs()]); } catch (e) { console.error(e); }
-  if (wasRunning && !jobRunning) { loadTenders(); loadRuns(); loadFacets(); loadBrowse(); loadSavedCount(); }
-}
 (async () => {
-  const st = await (await api("/api/status")).json();
-  lastLogId = Math.max(0, (st.max_log_id || 0) - 60);
   loadLookups();
   startAiScan(); liveSearch(1);
-  await refresh(); loadTenders(); loadRuns(); loadFacets(); loadBrowse(); loadSavedCount();
-  setInterval(refresh, 2000);
+  loadFacets(); loadBrowse(); loadSavedCount();
 })();
 </script>
 </body>

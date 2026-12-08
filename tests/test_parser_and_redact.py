@@ -1,9 +1,8 @@
 import json
 
-from conftest import FIXTURES, load_fixture
+from conftest import load_fixture
 
-from etimad_monitor.attachments import filename_from_content_disposition, safe_filename
-from etimad_monitor.parser import html_to_text, parse_attachments_html, parse_listing
+from etimad_monitor.parser import html_to_text, parse_listing
 from etimad_monitor.redact import MASK, redact_headers, redact_json, redact_text, redact_url
 
 
@@ -43,17 +42,6 @@ def test_parse_listing_ugr(settings):
     assert ugr.is_ugr and ugr.external_url.startswith("https://ugrp")
 
 
-def test_attachment_links_from_html():
-    html = (FIXTURES / "attachments.html").read_text(encoding="utf-8")
-    links = parse_attachments_html(html, "https://tenders.etimad.sa")
-    urls = [l.url for l in links]
-    assert "https://tenders.etimad.sa/Tender/DownloadAttachment?file=spec1" in urls
-    assert "https://tenders.etimad.sa/Tender/DownloadAttachment?file=boq" in urls
-    assert "https://tenders.etimad.sa/Tender/DownloadAttachment?file=terms" in urls
-    assert not any(u.startswith("javascript") for u in urls)
-    assert links[0].name == "كراسة الشروط والمواصفات"
-
-
 def test_html_to_text_strips_scripts():
     text = html_to_text("<div><script>var a=1;</script><p>تاريخ الإغلاق</p><p>2026-12-31</p></div>")
     assert text.splitlines() == ["تاريخ الإغلاق", "2026-12-31"]
@@ -73,10 +61,3 @@ def test_redaction():
     data = redact_json({"tenderId": 1, "branchName": "b", "contactEmail": "a@b.c", "nested": [{"sessionId": "zz"}]})
     assert data["tenderId"] == 1 and data["branchName"] == "b"
     assert data["contactEmail"] == MASK and data["nested"][0]["sessionId"] == MASK
-
-
-def test_content_disposition_and_safe_names():
-    assert filename_from_content_disposition('attachment; filename="spec.pdf"') == "spec.pdf"
-    assert filename_from_content_disposition("attachment; filename*=UTF-8''%D9%83%D8%B1%D8%A7%D8%B3%D8%A9.pdf") == "كراسة.pdf"
-    assert filename_from_content_disposition("") is None
-    assert safe_filename('a/b:c*?.pdf') == "a_b_c__.pdf"

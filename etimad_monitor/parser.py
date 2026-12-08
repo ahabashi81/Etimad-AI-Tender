@@ -7,9 +7,8 @@ import re
 from html import unescape
 from html.parser import HTMLParser
 from typing import Any, Iterable
-from urllib.parse import urljoin
 
-from etimad_monitor.models import AttachmentLink, ListingPage, Tender
+from etimad_monitor.models import ListingPage, Tender
 
 
 class ParseError(ValueError):
@@ -187,82 +186,6 @@ def html_to_text(html: str | None) -> str:
     parser.close()
     lines = [re.sub(r"[ \t\r\f\v]+", " ", line).strip() for line in "".join(parser.parts).split("\n")]
     return "\n".join(line for line in lines if line)
-
-
-_JS_URL_PATTERNS = [
-    re.compile(r"(?:window\.)?location(?:\.href)?\s*=\s*['\"]([^'\"]+)['\"]", re.IGNORECASE),
-    re.compile(r"window\.open\(\s*['\"]([^'\"]+)['\"]", re.IGNORECASE),
-    re.compile(r"location\.(?:assign|replace)\(\s*['\"]([^'\"]+)['\"]", re.IGNORECASE),
-]
-
-
-class _LinkExtractor(HTMLParser):
-    def __init__(self):
-        super().__init__(convert_charrefs=True)
-        self.links: list[tuple[str, str, str]] = []  # (href, text, title)
-        self._current: dict[str, Any] | None = None
-
-    def handle_starttag(self, tag, attrs):
-        attrs_d = {k.lower(): (v or "") for k, v in attrs}
-        candidates = []
-        for key in ("href", "data-url", "data-href", "data-download-url"):
-            if attrs_d.get(key):
-                candidates.append(attrs_d[key])
-        onclick = attrs_d.get("onclick", "")
-        for pat in _JS_URL_PATTERNS:
-            candidates.extend(pat.findall(onclick))
-        candidates = [c for c in candidates if c and not c.lower().startswith(("javascript:", "#", "mailto:", "tel:"))]
-        if tag == "a" or candidates:
-            self._current = {
-                "tag": tag,
-                "hrefs": candidates,
-                "text": [],
-                "title": attrs_d.get("title") or attrs_d.get("download") or attrs_d.get("aria-label") or "",
-            }
-            if tag in ("input", "img", "area"):  # void elements have no text/end tag
-                self._flush()
-
-    def handle_data(self, data):
-        if self._current is not None:
-            self._current["text"].append(data)
-
-    def handle_endtag(self, tag):
-        if self._current is not None and tag == self._current["tag"]:
-            self._flush()
-
-    def _flush(self):
-        cur, self._current = self._current, None
-        if not cur:
-            return
-        text = re.sub(r"\s+", " ", "".join(cur["text"])).strip()
-        for href in cur["hrefs"]:
-            self.links.append((href, text, cur["title"]))
-
-
-def parse_attachments_html(html: str, base_url: str) -> list[AttachmentLink]:
-    """Extract attachment links from GetAttachmentsViewComponent HTML.
-
-    UNVERIFIED: the real markup was not observed. We collect <a href>, data-url
-    attributes and JS redirects in onclick / <script>, then de-duplicate.
-    """
-    parser = _LinkExtractor()
-    parser.feed(html or "")
-    parser.close()
-    found: list[tuple[str, str]] = [(href, text or title) for href, text, title in parser.links]
-    for pat in _JS_URL_PATTERNS:
-        for href in pat.findall(html or ""):
-            found.append((href, ""))
-
-    links: list[AttachmentLink] = []
-    seen: set[str] = set()
-    for href, label in found:
-        absolute = urljoin(base_url.rstrip("/") + "/", href.strip())
-        if absolute in seen:
-            continue
-        seen.add(absolute)
-        name = label.strip() or absolute.rstrip("/").rsplit("/", 1)[-1].split("?")[0] or "attachment"
-        links.append(AttachmentLink(name=name, url=absolute))
-    return links
 
 
 # ------------------------------------------------------- public details page

@@ -1,13 +1,9 @@
-# Runtime data: never commit (may contain tender data, cookies, personal info)
+# Runtime data: never commit (tender data, logs)
 data/
-downloads/
-exports/
 logs/
-.session/
 *.db
 *.sqlite
 *.sqlite3
-storage_state*.json
 
 # Python
 __pycache__/

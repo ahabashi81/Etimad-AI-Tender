@@ -69,7 +69,6 @@ def test_build_params_rejects_bad_input(settings, filters, page, size):
 
 
 def test_search_does_not_store_and_save_stores_only_picked(settings, db, keyword_filter, tmp_path):
-    settings.data["auth_mode"] = "visitor"
     seen = []
     live, req = _live(settings, tmp_path, seen)
     res = live.search({"q": "منصة"}, page=1, page_size=24)
@@ -114,8 +113,7 @@ def test_lookups_normalized_and_cached(settings, tmp_path):
 
 def test_web_live_search_and_save(tmp_path):
     cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
-        "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
-                  "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
+        "paths": {"db_path": "data/etimad.db", "logs_dir": "logs"},
         "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
     })
     (tmp_path / "config").mkdir()
@@ -196,8 +194,7 @@ def test_parse_visitor_summary_reads_full_purpose():
 
 def test_web_summary_on_demand_and_stored_for_saved(tmp_path):
     cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
-        "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
-                  "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
+        "paths": {"db_path": "data/etimad.db", "logs_dir": "logs"},
         "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
     })
     (tmp_path / "config").mkdir()
@@ -250,8 +247,7 @@ def _detail_page(name, purpose, guarantee=True):
 
 def test_ai_scan_lists_only_ai_tenders_and_taxonomy_is_editable(tmp_path):
     cfg = deep_merge(load_json(DEFAULT_SETTINGS_PATH), {
-        "paths": {"db_path": "data/etimad.db", "raw_dir": "data/raw", "downloads_dir": "downloads",
-                  "exports_dir": "exports", "logs_dir": "logs", "storage_state": ".session/state.json"},
+        "paths": {"db_path": "data/etimad.db", "logs_dir": "logs"},
         "limits": {"request_delay_min_seconds": 0, "request_delay_max_seconds": 0, "retry_backoff_seconds": [0]},
         "ai_scan": {"min_gap_seconds": 0},
     })

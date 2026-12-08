@@ -1,99 +1,23 @@
-"""Local web UI (FastAPI). Bind to localhost only: it can start runs with your saved Etimad session."""
+"""Local web UI (FastAPI): «المنافسات» (public visitor data), «المحفوظة» and «تصنيفات الذكاء الاصطناعي»."""
 
 from __future__ import annotations
 
 import json
-import threading
 from urllib.parse import quote
-import traceback
-import uuid
-from dataclasses import asdict, dataclass, field
-from datetime import datetime, timezone
 from pathlib import Path
+from dataclasses import asdict
 from typing import Any, Callable
 
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from etimad_monitor.config import Settings, load_keywords, load_settings
+from etimad_monitor.config import load_keywords, load_settings
 from etimad_monitor.database import Database
 from etimad_monitor.keyword_filter import KeywordFilter
 from etimad_monitor.logging_setup import setup_logging
-from etimad_monitor.pipeline import RunOptions
-from etimad_monitor.tender_name import TenderTarget
 
 STATIC = Path(__file__).parent / "static"
-
-
-def _now() -> str:
-    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
-
-
-@dataclass
-class Job:
-    id: str
-    kind: str
-    params: dict[str, Any]
-    status: str = "running"  # running | done | failed
-    started_at: str = field(default_factory=_now)
-    finished_at: str | None = None
-    start_log_id: int = 0
-    result: dict[str, Any] | None = None
-    error: str | None = None
-
-
-class JobManager:
-    """Runs one Etimad job at a time in a background thread."""
-
-    def __init__(self):
-        self._lock = threading.Lock()
-        self.current: Job | None = None
-        self.history: list[Job] = []
-
-    def start(self, kind: str, params: dict, start_log_id: int, work: Callable[[], dict]) -> Job:
-        with self._lock:
-            if self.current and self.current.status == "running":
-                raise HTTPException(409, "يوجد تشغيل قيد التنفيذ. انتظر حتى ينتهي.")
-            job = Job(id=uuid.uuid4().hex[:10], kind=kind, params=params, start_log_id=start_log_id)
-            self.current = job
-            self.history.insert(0, job)
-            del self.history[20:]
-
-        def target():
-            try:
-                job.result = work()
-                job.status = "done"
-            except Exception as exc:  # surfaced in the UI
-                job.status, job.error = "failed", f"{type(exc).__name__}: {exc}"
-                traceback.print_exc()
-            finally:
-                job.finished_at = _now()
-
-        threading.Thread(target=target, name=f"job-{job.id}", daemon=True).start()
-        return job
-
-
-class JobRequest(BaseModel):
-    kind: str = "run"  # run | discover | sync
-    sync_pages: int | None = None
-    sync_keywords: bool = True
-    tender_name: str | None = None
-    tender_id: str | None = None
-    name_match: str = "contains"
-    fetch_details: bool = True
-    download: bool = True
-    force: bool = False
-    max_pages: int | None = None
-    pages: int = 1
-
-
-class ExportRequest(BaseModel):
-    tender_name: str | None = None
-    tender_id: str | None = None
-    name_match: str = "contains"
-    all: bool = False
-    format: str = "xlsx"
 
 
 class KeywordCheck(BaseModel):
@@ -134,7 +58,13 @@ def _tender_page_url(base_url: str, r) -> str | None:
 
 def _tender_summary(r, base_url: str = "https://tenders.etimad.sa") -> dict[str, Any]:
     d = _row(r)
-    d.pop("raw_listing_json", None)
+    try:
+        raw = json.loads(d.pop("raw_listing_json", None) or "{}")
+    except ValueError:
+        raw = {}
+    d["offers_opening_date"] = raw.get("offersOpeningDate")
+    d["is_ugr"] = bool(d.get("is_ugr"))
+    d["saved"] = bool(d.get("saved_at"))
     d["etimad_url"] = _tender_page_url(base_url, r)
     try:
         d["matched_keywords"] = json.loads(d.get("matched_keywords") or "[]")
@@ -146,22 +76,11 @@ def _tender_summary(r, base_url: str = "https://tenders.etimad.sa") -> dict[str,
 def create_app(
     config_path: str | None = None,
     keywords_path: str | None = None,
-    runner: Callable[[Settings, RunOptions], Any] | None = None,
-    discoverer: Callable[[Settings, TenderTarget, int], Path] | None = None,
     live_runner: Callable[[Callable[[Any], Any]], Any] | None = None,
 ) -> FastAPI:
     settings = load_settings(config_path)
     setup_logging(settings.path("logs_dir"))
-    jobs = JobManager()
     app = FastAPI(title="Etimad AI Tender Monitoring", docs_url="/api/docs", openapi_url="/api/openapi.json")
-
-    if runner is None:
-        from etimad_monitor.service import run_monitor
-
-        def runner(s, opts):  # noqa: E306
-            return run_monitor(s, opts, keywords_path)
-    if discoverer is None:
-        from etimad_monitor.service import run_discover as discoverer  # type: ignore[assignment]
 
     if live_runner is None:
         from etimad_monitor.live_search import BrowserWorker
@@ -170,9 +89,6 @@ def create_app(
     from etimad_monitor.live_search import LiveSearch, SearchInputError
 
     live = LiveSearch(settings, live_runner)
-
-    def fresh_settings() -> Settings:
-        return load_settings(config_path)  # pick up edits to settings.json without a restart
 
     def db() -> Database:
         return Database(settings.path("db_path"))
@@ -229,56 +145,6 @@ def create_app(
     def index():
         return (STATIC / "index.html").read_text(encoding="utf-8")
 
-    # --------------------------------------------------------------- status
-    @app.get("/api/status")
-    def status():
-        s = fresh_settings()
-        state = s.path("storage_state")
-        d = db()
-        try:
-            counts = d.conn.execute(
-                """SELECT COUNT(*) AS seen,
-                          SUM(CASE WHEN matched = 1 THEN 1 ELSE 0 END) AS matched,
-                          SUM(CASE WHEN selected_by IS NOT NULL THEN 1 ELSE 0 END) AS selected,
-                          SUM(needs_manual_review) AS manual
-                   FROM tenders"""
-            ).fetchone()
-            att = d.conn.execute(
-                "SELECT status, COUNT(*) AS n FROM attachments GROUP BY status"
-            ).fetchall()
-            last_run = d.conn.execute("SELECT * FROM runs ORDER BY started_at DESC LIMIT 1").fetchone()
-        finally:
-            d.close()
-        return {
-            "session": {
-                "exists": state.exists(),
-                "saved_at": datetime.fromtimestamp(state.stat().st_mtime, timezone.utc).isoformat() if state.exists() else None,
-            },
-            "auth_mode": s.auth_mode,
-            "unverified": s.unverified_sections(),
-            "server_search": bool(s.get("listing.search_param")),
-            "filter_source": s.get("details.filter_source", "listing"),
-            "counts": {k: (counts[k] or 0) for k in counts.keys()},
-            "attachments": {r["status"]: r["n"] for r in att},
-            "last_run": _row(last_run) if last_run else None,
-            "job": asdict(jobs.current) if jobs.current else None,
-            "default_tender_name": s.get("tender_name"),
-            "max_log_id": _max_log_id(),
-        }
-
-    # -------------------------------------------------------------- tenders
-    @app.get("/api/tenders")
-    def tenders(q: str | None = None, scope: str = "selected", limit: int = 200):
-        d = db()
-        try:
-            if q:
-                rows = d.find_tenders_by_name(q, "contains")
-            else:
-                rows = d.list_tenders(matched_only=(scope == "selected"))
-            return [_tender_summary(r, settings.base_url) for r in rows[: max(1, min(limit, 1000))]]
-        finally:
-            d.close()
-
     @app.get("/api/browse")
     def browse(q: str | None = None, agency: str | None = None, activity: str | None = None,
                tender_type: str | None = None, deadline_from: str | None = None, deadline_to: str | None = None,
@@ -290,12 +156,11 @@ def create_app(
                                    deadline_from=deadline_from, deadline_to=deadline_to, open_only=open_only,
                                    matched_only=matched_only, saved_only=saved_only, sort=sort, page=page,
                                    page_size=page_size)
-            last_sync = d.conn.execute(
-                "SELECT finished_at, status, tenders_seen FROM runs WHERE mode = 'sync' ORDER BY started_at DESC LIMIT 1"
-            ).fetchone()
-            return {"total": total, "page": page, "page_size": page_size,
-                    "items": [_tender_summary(r, settings.base_url) for r in rows],
-                    "last_sync": _row(last_sync) if last_sync else None}
+            details = d.get_visitor_details([r["tender_id"] for r in rows], 24 * 365)
+            items = [_tender_summary(r, settings.base_url) for r in rows]
+            for it in items:
+                it["details"] = details.get(it["tender_id"])
+            return {"total": total, "page": page, "page_size": page_size, "items": items}
         finally:
             d.close()
 
@@ -482,153 +347,6 @@ def create_app(
             return {"ok": True}
         finally:
             d.close()
-
-    @app.get("/api/tenders/{tender_id}")
-    def tender(tender_id: str):
-        d = db()
-        try:
-            row = d.get_tender(tender_id)
-            if row is None:
-                raise HTTPException(404, "المنافسة غير موجودة")
-            details = d.conn.execute(
-                "SELECT component, status_code, text, fetched_at FROM tender_details WHERE tender_id = ? ORDER BY component",
-                (tender_id,),
-            ).fetchall()
-            logs = d.conn.execute(
-                "SELECT ts, level, stage, message FROM monitoring_logs WHERE tender_id = ? ORDER BY id DESC LIMIT 50",
-                (tender_id,),
-            ).fetchall()
-            data = _tender_summary(row, settings.base_url)
-            data["raw_listing"] = json.loads(row["raw_listing_json"]) if row["raw_listing_json"] else None
-            data["details"] = [_row(r) for r in details]
-            data["attachments"] = [_row(r) for r in d.list_attachments([tender_id])]
-            data["logs"] = [_row(r) for r in logs]
-            return data
-        finally:
-            d.close()
-
-    @app.get("/api/attachments/{attachment_id}/file")
-    def attachment_file(attachment_id: int):
-        d = db()
-        try:
-            row = d.conn.execute("SELECT * FROM attachments WHERE id = ?", (attachment_id,)).fetchone()
-        finally:
-            d.close()
-        if row is None or not row["local_path"]:
-            raise HTTPException(404, "الملف غير متوفر")
-        path = Path(row["local_path"])
-        if not path.is_absolute():
-            path = settings.root / path
-        root = settings.path("downloads_dir").resolve()
-        path = path.resolve()
-        if root not in path.parents or not path.exists():
-            raise HTTPException(404, "الملف غير متوفر")
-        return FileResponse(path, filename=path.name)
-
-    # ----------------------------------------------------------------- jobs
-    def _max_log_id() -> int:
-        d = db()
-        try:
-            return d.conn.execute("SELECT COALESCE(MAX(id), 0) FROM monitoring_logs").fetchone()[0]
-        finally:
-            d.close()
-
-    @app.post("/api/jobs")
-    def start_job(req: JobRequest):
-        s = fresh_settings()
-        if s.auth_mode == "session" and not s.path("storage_state").exists():
-            raise HTTPException(400, "لا توجد جلسة محفوظة. سجّل الدخول أولًا (أمر login على جهازك).")
-        try:
-            target = TenderTarget(name=req.tender_name, tender_id=req.tender_id, mode=req.name_match)
-        except ValueError as exc:
-            raise HTTPException(400, str(exc))
-        params = req.model_dump()
-
-        if req.kind == "run":
-            opts = RunOptions(target=target, max_pages=req.max_pages, fetch_details=req.fetch_details,
-                              download=req.download, force=req.force)
-
-            def work():
-                summary = runner(s, opts)
-                return {
-                    "run_id": summary.run_id, "status": summary.status, "mode": summary.mode,
-                    "pages": summary.pages, "seen": summary.seen,
-                    "selected": [{"tender_id": i.tender.tender_id, "tender_name": i.tender.tender_name,
-                                  "selected_by": i.selected_by} for i in summary.selected],
-                    "details_fetched": summary.details_fetched, "downloads": summary.downloads,
-                    "warnings": summary.warnings, "error": summary.error,
-                }
-        elif req.kind == "sync":
-            terms = [k["term"] for k in load_keywords(keywords_path).get("keywords", [])
-                     if isinstance(k, dict) and k.get("term")] if req.sync_keywords else []
-            opts = RunOptions(max_pages=req.sync_pages or int(s.limit("sync_pages", 5)), fetch_details=False,
-                              download=False, search_terms=terms,
-                              pages_per_term=int(s.limit("sync_pages_per_keyword", 1)))
-
-            def work():
-                summary = runner(s, opts)
-                return {"run_id": summary.run_id, "status": summary.status, "mode": summary.mode,
-                        "pages": summary.pages, "seen": summary.seen,
-                        "selected": [{"tender_id": i.tender.tender_id, "tender_name": i.tender.tender_name,
-                                      "selected_by": i.selected_by} for i in summary.selected],
-                        "details_fetched": 0, "downloads": {}, "warnings": summary.warnings, "error": summary.error}
-        elif req.kind == "discover":
-            def work():
-                return {"output_dir": str(discoverer(s, target, req.pages))}
-        else:
-            raise HTTPException(400, "kind must be run, sync or discover")
-        return asdict(jobs.start(req.kind, params, _max_log_id(), work))
-
-    @app.get("/api/jobs/current")
-    def current_job():
-        return asdict(jobs.current) if jobs.current else None
-
-    @app.get("/api/logs")
-    def logs(after_id: int = 0, limit: int = 200):
-        d = db()
-        try:
-            rows = d.conn.execute(
-                "SELECT * FROM monitoring_logs WHERE id > ? ORDER BY id LIMIT ?", (after_id, max(1, min(limit, 1000)))
-            ).fetchall()
-            return [_row(r) for r in rows]
-        finally:
-            d.close()
-
-    @app.get("/api/runs")
-    def runs(limit: int = 20):
-        d = db()
-        try:
-            return [_row(r) for r in d.conn.execute("SELECT * FROM runs ORDER BY started_at DESC LIMIT ?", (limit,))]
-        finally:
-            d.close()
-
-    # --------------------------------------------------------------- export
-    @app.post("/api/export")
-    def export_(req: ExportRequest):
-        from etimad_monitor.exporter import export
-
-        fmt = req.format if req.format in ("csv", "xlsx") else "xlsx"
-        d = db()
-        try:
-            paths = export(d, settings.path("exports_dir"), tender_name=req.tender_name or None,
-                           tender_id=req.tender_id or None, name_match=req.name_match,
-                           matched_only=not req.all, formats=[fmt])
-        finally:
-            d.close()
-        main = next(p for p in paths if p.name.startswith("tenders_"))
-        return FileResponse(main, filename=main.name)
-
-    # ------------------------------------------------------------- keywords
-    @app.get("/api/keywords")
-    def keywords():
-        return load_keywords(keywords_path)
-
-    @app.post("/api/keywords/check")
-    def check_keywords(req: KeywordCheck):
-        result = KeywordFilter.from_config(load_keywords(keywords_path)).match_text(req.text)
-        return {"matched": result.matched, "score": result.score,
-                "hits": [h.__dict__ for h in result.hits]}
-
     return app
 
 

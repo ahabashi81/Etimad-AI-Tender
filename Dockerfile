@@ -13,13 +13,13 @@ WORKDIR /app
 
 COPY pyproject.toml README.md ./
 COPY etimad_monitor ./etimad_monitor
-RUN pip install -e ".[dev,web]"
+RUN pip install -e ".[dev]"
 
 COPY config ./config
 COPY tests ./tests
 
 # Runtime data lives in mounted volumes (see docker-compose.yml), never in the image.
-RUN mkdir -p data downloads exports logs .session
+RUN mkdir -p data logs
 
-ENTRYPOINT ["python", "-m", "etimad_monitor"]
-CMD ["--help"]
+# Chromium is used only to read the public tender details page (it answers 403 to plain HTTP clients).
+ENTRYPOINT ["python", "-m", "etimad_monitor.web.app", "--host", "0.0.0.0", "--port", "8000"]
