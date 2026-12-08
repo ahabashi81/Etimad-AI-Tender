@@ -132,6 +132,7 @@
     <section>
       <div class="savebar" id="l-savebar">
         <span class="count" id="l-count">حدد الفلاتر ثم اضغط «ابحث في اعتماد».</span>
+        <label class="pick" title="يخفي النتائج التي لا تحتوي إحدى كلماتك المفتاحية ككلمة كاملة في الاسم أو الجهة أو النشاط"><input type="checkbox" id="l-onlymatched"> المطابقة لكلماتي فقط</label>
         <label class="pick"><input type="checkbox" id="l-all"> تحديد الصفحة</label>
         <label class="pick"><input type="checkbox" id="l-details"> مع صفحة التفاصيل</label>
         <button class="primary" id="l-save" disabled>حفظ المحدد (0)</button>
@@ -548,7 +549,8 @@ async function liveSearch(page = 1) {
   renderLive();
 }
 function renderLive() {
-  $("l-cards").innerHTML = liveItems.length ? liveItems.map(t => {
+  const shown = $("l-onlymatched").checked ? liveItems.filter(t => t.matched || t.saved) : liveItems;
+  $("l-cards").innerHTML = shown.length ? shown.map(t => {
     const kws = (t.matched_keywords || []).map(k => `<span class="kw">${esc(k)}</span>`).join("");
     const isPicked = picked.has(t.tender_id);
     return `<article class="tcard ${isPicked ? "picked" : ""}">
@@ -571,7 +573,7 @@ function renderLive() {
   $("l-pager").innerHTML = lTotalPages > 1 ? `<button ${lPage <= 1 ? "disabled" : ""} onclick="lGo(${lPage - 1})">السابق</button>
     <span class="small muted">صفحة ${lPage} من ${lTotalPages}</span>
     <button ${lPage >= lTotalPages ? "disabled" : ""} onclick="lGo(${lPage + 1})">التالي</button>` : "";
-  const selectable = liveItems.filter(t => !t.saved);
+  const selectable = shown.filter(t => !t.saved);
   $("l-all").checked = selectable.length > 0 && selectable.every(t => picked.has(t.tender_id));
   $("l-save").disabled = picked.size === 0;
   $("l-save").textContent = `حفظ المحدد (${picked.size})`;
@@ -583,9 +585,12 @@ function togglePick(id, on) {
 }
 function lGo(p) { liveSearch(p); window.scrollTo({top: 0, behavior: "smooth"}); }
 $("l-go").onclick = () => liveSearch(1);
+$("l-onlymatched").onchange = () => { localStorage.setItem("onlyMatched", $("l-onlymatched").checked ? "1" : ""); renderLive(); };
+$("l-onlymatched").checked = localStorage.getItem("onlyMatched") === "1";
 ["l-q", "l-number", "l-ref"].forEach(id => $(id).onkeydown = (e) => { if (e.key === "Enter") liveSearch(1); });
 $("l-all").onchange = () => {
-  for (const t of liveItems) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, t.tender_name); else picked.delete(t.tender_id); }
+  const shownNow = $("l-onlymatched").checked ? liveItems.filter(t => t.matched) : liveItems;
+  for (const t of shownNow) if (!t.saved) { if ($("l-all").checked) picked.set(t.tender_id, t.tender_name); else picked.delete(t.tender_id); }
   renderLive();
 };
 $("l-reset").onclick = () => {
