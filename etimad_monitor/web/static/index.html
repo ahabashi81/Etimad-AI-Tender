@@ -539,7 +539,8 @@ async function liveSearch(page = 1) {
   try {
     const r = await (await api("/api/live/search", {method: "POST", body: JSON.stringify({filters, page, page_size: parseInt($("l-size").value, 10) || 24})})).json();
     lPage = r.page; lTotalPages = r.pages; liveItems = r.items;
-    $("l-count").textContent = `${r.total.toLocaleString("en-US")} نتيجة في اعتماد · صفحة ${r.page} من ${Math.max(1, r.pages)}`;
+    $("l-count").textContent = `${r.total.toLocaleString("en-US")} نتيجة في اعتماد · صفحة ${r.page} من ${Math.max(1, r.pages)}`
+      + (r.hidden_external ? ` · أُخفيت ${r.hidden_external} من المنصة الخارجية لا تحتوي كلمة البحث` : "");
   } catch (e) {
     $("l-count").textContent = "";
     $("l-msg").innerHTML = `<div class="banner bad">${esc(e.message)}</div>`;
@@ -566,7 +567,7 @@ function renderLive() {
       ${kws ? `<div>${kws}</div>` : ""}
       <div class="actions">${t.etimad_url ? `<a class="primary" href="${esc(t.etimad_url)}" target="_blank" rel="noopener">فتح في اعتماد</a>` : ""}</div>
     </article>`;
-  }).join("") : (lTotalPages === 0 && $("l-count").textContent.includes("نتيجة") ? `<div class="card empty" style="grid-column:1/-1">لا توجد نتائج في اعتماد بهذه الفلاتر.</div>` : "");
+  }).join("") : ($("l-count").textContent.includes("نتيجة") ? `<div class="card empty" style="grid-column:1/-1">لا توجد نتائج مطابقة في هذه الصفحة.${lTotalPages > lPage ? " جرّب الصفحة التالية." : ""}</div>` : "");
   $("l-pager").innerHTML = lTotalPages > 1 ? `<button ${lPage <= 1 ? "disabled" : ""} onclick="lGo(${lPage - 1})">السابق</button>
     <span class="small muted">صفحة ${lPage} من ${lTotalPages}</span>
     <button ${lPage >= lTotalPages ? "disabled" : ""} onclick="lGo(${lPage + 1})">التالي</button>` : "";

@@ -149,3 +149,15 @@ def test_web_live_search_and_save(tmp_path):
     assert client.get("/api/live/lookups").json()["agencies"][0]["value"] == "017009000021"
     assert client.delete(f"/api/saved/{first['tender_id']}").json() == {"ok": True}
     assert client.delete(f"/api/saved/{first['tender_id']}").status_code == 404
+
+
+def test_external_platform_results_without_the_search_text_are_hidden():
+    from etimad_monitor.live_search import drop_unrelated_external
+    from etimad_monitor.models import Tender
+
+    tenders = [Tender("1", tender_name="تفعيل منصة بيم للتواصل المؤسسي", is_ugr=True),
+               Tender("2", tender_name="منصة الذكاء الاصطناعي", is_ugr=True),
+               Tender("3", tender_name="تطوير مشروع دينامو الاستثمار", is_ugr=False)]
+    kept, hidden = drop_unrelated_external(tenders, "ذكاء اصطناعي")
+    assert [t.tender_id for t in kept] == ["2", "3"] and hidden == 1  # non-UGRP results are Etimad's own matches
+    assert drop_unrelated_external(tenders, "")[1] == 0

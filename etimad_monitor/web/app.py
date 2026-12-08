@@ -294,7 +294,7 @@ def create_app(
                 "saved": t.tender_id in saved, "matched": match.matched, "matched_keywords": match.terms,
             })
         return {"total": res["total"], "page": res["page"], "page_size": res["page_size"],
-                "pages": res["pages"], "items": items}
+                "pages": res["pages"], "hidden_external": res.get("hidden_external", 0), "items": items}
 
     @app.post("/api/live/save")
     def live_save(req: SaveRequest):

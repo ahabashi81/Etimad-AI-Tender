@@ -27,6 +27,7 @@ from etimad_monitor.database import Database
 from etimad_monitor.http import RateLimiter, StopRunError
 from etimad_monitor.keyword_filter import KeywordFilter
 from etimad_monitor.models import Tender
+from etimad_monitor.normalize import normalize_text
 
 log = logging.getLogger("etimad")
 
@@ -130,6 +131,23 @@ def _normalize_lookup(kind: str, payload: Any) -> list[dict[str, str]]:
     return out
 
 
+def drop_unrelated_external(tenders: list[Tender], query: Any) -> tuple[list[Tender], int]:
+    """Etimad returns its external-platform (UGRP) tenders for ANY MultipleSearch text (verified
+    2026-12-08: a nonsense word returned the same 24 UGRP tenders). Keep an external tender only if
+    every word of the search text appears in the fields we receive."""
+    words = normalize_text(str(query or "")).split()
+    if not words:
+        return list(tenders), 0
+    kept = []
+    for t in tenders:
+        if t.is_ugr:
+            blob = normalize_text(" ".join([*t.searchable_fields().values(), t.reference_number or ""]))
+            if not all(w in blob for w in words):
+                continue
+        kept.append(t)
+    return kept, len(tenders) - len(kept)
+
+
 @dataclass
 class SaveResult:
     saved: list[str] = field(default_factory=list)
@@ -173,10 +191,11 @@ class LiveSearch:
             while len(self._cache) > self.CACHE_SIZE:
                 self._cache.popitem(last=False)
         total = listing.total_count if listing.total_count is not None else len(listing.tenders)
-        log.info("live search page %d: %d results of %s", page, len(listing.tenders), total,
-                 extra={"stage": "live_search"})
-        return {"total": total, "page": page, "page_size": page_size,
-                "pages": max(1, -(-total // page_size)) if total else 0, "tenders": listing.tenders}
+        tenders, hidden = drop_unrelated_external(listing.tenders, (filters or {}).get("q"))
+        log.info("live search page %d: %d results of %s (%d external results without the search text hidden)",
+                 page, len(tenders), total, hidden, extra={"stage": "live_search"})
+        return {"total": total, "page": page, "page_size": page_size, "hidden_external": hidden,
+                "pages": max(1, -(-total // page_size)) if total else 0, "tenders": tenders}
 
     def cached(self, tender_id: str) -> Tender | None:
         with self._lock:
